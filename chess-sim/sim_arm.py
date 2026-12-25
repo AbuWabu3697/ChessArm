@@ -27,20 +27,23 @@ class SimArm:
 
     def disconnect(self): ...
 
-    def do(self, step: Step) -> Result:
+    def do(self, step: Step, *, targets=None) -> Result:
         name = self.at.get(step.pick)
         if name is None:
             return Result(False, f"nothing on {step.pick}")
         if step.place in self.at:
             return Result(False, f"{step.place} is occupied")
-        goal = place_xy(step.place)
+        source, goal = (None, place_xy(step.place)) if targets is None else targets
+        if targets is not None and (np.shape(source) != (2,) or np.shape(goal) != (2,)
+                                    or not np.isfinite([source, goal]).all()):
+            return Result(False, "Invalid camera targets")
         height, _, shaft, _ = PIECES[chess.Piece.from_symbol(step.piece).piece_type]
         try:
-            miss, lean = self.arm.pick_and_place(name, goal, height, shaft)
+            miss, lean = self.arm.pick_and_place(name, goal, height, shaft, source_xy=source)
         except RuntimeError as problem:
             return Result(False, str(problem))
         self.at[step.place] = self.at.pop(step.pick)
-        self.home_xy[name] = goal
+        self.home_xy[name] = place_xy(step.place)
         self.last = (miss * 1000, lean)
         return Result(True)
 

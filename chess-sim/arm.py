@@ -143,7 +143,7 @@ class Arm:
         self.d.qpos[:6] = self.d.ctrl[:6] = np.r_[HOME, OPEN]
         mujoco.mj_step(self.m, self.d, 300)
 
-    def pick_and_place(self, body_name, dest_xy, height, shaft_d):
+    def pick_and_place(self, body_name, dest_xy, height, shaft_d, *, source_xy=None):
         """Move one piece. Returns distance (m) from the target, and its lean (deg)."""
         body = self.m.body(body_name).id
         grip_h = height * GRIP_AT
@@ -152,7 +152,8 @@ class Arm:
         pick_off = np.array([FIXED_JAW_X + JAW_CLEARANCE + radius, 0, TIP_Z])
         hold_off = np.array([FIXED_JAW_X + radius, 0, TIP_Z])
 
-        src = self.d.xpos[body][:2].copy()
+        # Legacy scripted runs can use the simulator. Camera mode supplies both targets.
+        src = self.d.xpos[body][:2].copy() if source_xy is None else source_xy
         z_high = z + TALLEST
         self.overlap, pick, place = self.plan(src, dest_xy, z, z_high, pick_off, hold_off, body)
 

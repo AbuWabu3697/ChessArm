@@ -6,7 +6,26 @@ ChessArm simulates an SO-ARM101 robot playing chess in MuJoCo. You can play agai
 |:---:|:---:|
 | ![Overhead render of a white pawn on e4](results/markerless/frame.png) | ![The detected board with its 64 squares outlined](results/markerless/grid.png) |
 
-**Current scope.** The game checks transfers using simulator state. The separate vision demo infers a move from RGB and a previous confirmed position. Connecting those two paths into continuous camera-controlled play is the next milestone.
+## Play against the simulated arm
+
+With Python dependencies and Stockfish installed as described below, run `./sim autonomous` and open [the local board](http://127.0.0.1:8765). Keep the terminal running. Stop with Ctrl+C. Use `--port 8766` if the default port is occupied.
+
+1. Select a white piece and a highlighted destination. The simulator places the piece directly and lets it settle. Black uses the physical gripper in MuJoCo.
+2. The overhead camera reads the position. The observer receives RGB and the previous confirmed board. The controller compares the independently inferred legal move to the requested one before updating the game.
+3. Stockfish selects Black’s reply. Watch the side camera as the arm performs each transfer. When the arm parks, the same visual check runs again.
+4. If recognition fails, use **Rescan** to observe the scene again without replaying the transfer. Persistent mismatches or physics failures require **New game**. Starting over clears the current game.
+
+The board displays the last confirmed position. Vision verifies occupancy by color and legal transitions. Same-color piece swaps can go undetected. Only queen promotion is supported, with one spare per side. The arm estimates pickup XY from RGB, with fixed gripper heights and a calibrated overhead mount. MuJoCo still provides collision checks, inventory and placement diagnostics. This is a simulation-only feedback loop.
+
+### Camera-guided pickups
+
+Before Black moves, [grasp.py](vision/grasp.py) fits the board grid and projects the expected piece mesh into the camera image. It matches the silhouette against the rendered colors to estimate the actual base location, including small offsets within a square. The board plane and camera mount map pixels to robot-base millimeters. The destination uses the detected grid. Tray slots have fixed coordinates. The displayed fit is a template similarity score, not a probability.
+
+If the board or any pickup is unclear, the arm stays parked. **Rescan** retries localization before the first transfer. After motion, **Rescan** only checks the result. Multi-transfer moves use a single preflight frame. The simulated mount, materials, orientation and geometry must match the calibration. This method has not been tested on hardware.
+
+Run `./sim grasp-check` to shift five pawns and knights by 5–6 mm across separate trials. It checks the estimated pickup error against MuJoCo and verifies each completed move visually. The normal board still uses two clicks and snaps White to square centers.
+
+For a repeatable test without the browser, run `./sim autonomous --demo 10`. Stockfish chooses both sides for up to ten rounds. Only Black uses the gripper.
 
 ## Quick start
 

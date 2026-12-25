@@ -16,7 +16,7 @@ def interpret(probs,previous=None):
     labels={sq:CLASSES[j] for sq,j in zip(chess.SQUARE_NAMES,probs.argmax(1))}
     grouped=np.column_stack((probs[:,0],probs[:,1:7].sum(1),probs[:,7:].sum(1)))
     occupancy={sq:".wb"[j] for sq,j in zip(chess.SQUARE_NAMES,grouped.argmax(1))}
-    result=dict(pieces=labels,occupancy=occupancy,
+    result=dict(pieces=labels,occupancy=occupancy,occupancy_floor=float(grouped.max(1).min()),
                 confidence=dict(zip(chess.SQUARE_NAMES,probs.max(1).tolist())),
                 review=[sq for sq,p in zip(chess.SQUARE_NAMES,probs.max(1)) if p<.8])
     if previous is not None:

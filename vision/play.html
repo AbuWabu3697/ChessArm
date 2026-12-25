@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ChessArm · MuJoCo</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;padding:24px 4vw 40px;max-width:1120px;background:#111817;color:#f5f2e7;font:15px system-ui,sans-serif}
+header,.line{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}h1{margin:0;font-size:24px;letter-spacing:-1px}span{color:#acbbaf}
+header{border-bottom:1px solid #394740;padding-bottom:18px;margin-bottom:24px}
+button{cursor:pointer;background:#22312c;color:inherit;border:1px solid #50625a;border-radius:8px;padding:9px 14px;font:inherit}
+button:disabled{cursor:default}#restart:disabled{opacity:.4}#rescan{background:#c8ed9a;color:#17261a}
+main{display:grid;grid-template-columns:1.25fr 1fr;gap:clamp(18px,4vw,48px)}
+h2{font-size:13px;font-weight:600;letter-spacing:1.4px;text-transform:uppercase;color:#bdcfc3;margin:0 0 14px}
+#board{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));grid-template-rows:repeat(8,minmax(0,1fr));border-radius:9px;overflow:hidden;aspect-ratio:1}
+#board button{padding:0;position:relative;border:none;border-radius:0;font:clamp(22px,5vw,55px)/1 "DejaVu Sans","Apple Symbols",serif;color:#14251e;background:#ecdec1}
+#board .dark{background:#799780}#board .white{color:#fffaf0;-webkit-text-stroke:1.1px #23382e;text-shadow:0 2px 1px #25322788}
+#board .last{box-shadow:inset 0 0 0 4px #d5be57}#board .selected{background:#d9e990}
+#board .target:after{content:"";position:absolute;inset:36%;border-radius:50%;background:#112f23a0}
+#board .capture:after{inset:4%;background:none;border:4px solid #a75420}
+#board button:focus-visible{outline:3px solid #131;outline-offset:-4px}
+small{font:600 11px system-ui;position:absolute;color:#23382e;-webkit-text-stroke:0;text-shadow:none}small.rank{top:2px;left:3px}small.file{bottom:1px;right:3px}
+#status{font-weight:600;color:#d1f3a9;font-size:18px;margin:14px 0 6px}p{margin:6px 0;color:#becac3;line-height:1.5}
+img{width:100%;border-radius:9px;display:block}img:not([src]){display:none}
+#grid{width:39%}.detail{display:flex;align-items:center;gap:16px;margin-top:18px}.detail h2{margin-bottom:6px}
+#history{font:14px/1.8 monospace;overflow:auto;max-height:115px;color:#ddd9c9}section{min-width:0}
+@media(min-width:560px) and (max-width:840px){main{gap:16px}#board button{font-size:4.5vw}.detail{display:block}#grid{width:65%;margin-bottom:10px}h2{font-size:11px;letter-spacing:.5px}small{font-size:8px}}@media(max-width:559px){main{grid-template-columns:1fr}#board button{font-size:9vw}header{margin-bottom:16px}body{padding-top:16px}}
+</style>
+<header><h1>ChessArm <span> / MuJoCo</span></h1><button id="restart" disabled>New game</button></header>
+<main><section><h2>Confirmed position · You play White</h2><div id="board"></div>
+<div class="line"><div role="status" id="status">Connecting…</div><button hidden id="rescan">Rescan</button></div>
+<p id="hint">Select a white piece, then a highlighted square.</p></section>
+<section><h2>SO-ARM101 · Side camera</h2><img id="frame" alt="MuJoCo arm and board">
+<p id="pickup" style="font:13px/1.6 monospace;white-space:pre-line"></p><div class="detail"><img id="grid" alt="Latest overhead scan"><div><h2>Last scan</h2><p id="scan">Waiting for a move</p></div></div>
+<hr style="border:0;border-top:1px solid #394740;margin:20px 0"><h2>Verified moves</h2><div id="history">No moves yet</div></section></main>
+<script>
+const el=id=>document.getElementById(id), files='abcdefgh', icons='♟♞♝♜♛♚';
+let game={}, selected='', sending=false;
+function draw(){
+ const board=el('board'); board.replaceChildren();
+ if(!game.pieces)return;
+ const last=game.history.at(-1)||'';
+ for(let i=0;i<64;i++){
+  const rank=8-Math.floor(i/8),file=files[i%8],sq=file+rank,p=game.pieces[sq],b=document.createElement('button');
+  b.disabled=game.phase!=='ready'||sending;
+  b.setAttribute('aria-label',sq);b.title=sq;
+  if((rank+i)%2)b.classList.add('dark');
+  if(p){b.textContent=icons['pnbrqk'.indexOf(p.toLowerCase())];if(p===p.toUpperCase())b.classList.add('white')}
+  if(i%8===0)b.insertAdjacentHTML('beforeend','<small class="rank">'+rank+'</small>');
+  if(rank===1)b.insertAdjacentHTML('beforeend','<small class="file">'+file+'</small>');
+  if(last.slice(0,2)===sq||last.slice(2,4)===sq)b.classList.add('last');
+  if(selected===sq)b.classList.add('selected');
+  const move=selected&&game.legal.find(m=>m.startsWith(selected+sq));
+  if(move){b.classList.add('target');if(p)b.classList.add('capture')}
+  b.onclick=()=>{if(move)return send(move);selected=selected!==sq&&game.legal.some(m=>m.startsWith(sq))?sq:'';draw()};
+  board.append(b);
+ }
+}
+async function send(action){
+ if(sending)return;
+ sending=true;selected='';draw();
+ try{const res=await fetch('/'+game.revision+'/'+action,{method:'POST'});if(!res.ok)game.revision=-1}
+ finally{sending=false}
+}
+el('restart').onclick=()=>{if(!game.history?.length||confirm('Start a new game?'))send('restart')};
+el('rescan').onclick=()=>send('rescan');
+async function poll(){
+ try{
+ const next=await (await fetch('/state?'+(game.revision??-1))).json();
+ if(next.phase){
+ const changed=game.phase!==next.phase||game.history?.length!==next.history?.length;
+ game=next;if(changed){selected='';draw()}
+ el('status').textContent=game.message;
+ el('restart').disabled=!['ready','paused','failed','over','blocked'].includes(game.phase);
+ el('rescan').hidden=!['blocked','paused'].includes(game.phase);
+ el('pickup').textContent=game.grasps?.length?'Camera pickup · robot frame\n'+game.grasps.join('\n'):'';
+
+ el('hint').textContent=game.phase==='ready'?'Select a white piece, then a highlighted square. Pawns promote to queens.':
+ game.phase==='blocked'?'Arm parked. Rescan to retry pickup detection.':game.phase==='paused'?'The board is frozen. Rescan or start a new game.':game.phase==='failed'?'Start a new game to reset the simulation.':game.phase==='over'?'Start a new game to play again.':'Input locked until the move is verified.';
+ if(game.frame)el('frame').src=game.frame;
+ if(game.grid)el('grid').src=game.grid;else el('grid').removeAttribute('src');
+ el('scan').textContent=game.phase==='paused'?'Unconfirmed':game.grid?'Camera verified '+game.history.at(-1):'Waiting for a scan';
+ const log=el('history');log.textContent=game.history?.map((m,i)=>i%2?m+'  ':(i/2+1)+'. '+m).join(' ')||'No moves yet';log.scrollTop=log.scrollHeight;
+ }
+ }catch{el('status').textContent='Disconnected · reconnecting';game.revision=-1}
+ setTimeout(poll,140)
+}
+poll()
+</script></html>

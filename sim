@@ -9,6 +9,8 @@ export PATH="$root/.venv/bin:$PATH"
 mode="${1:-help}"
 if [ "$#" -gt 0 ]; then shift; fi
 case "$mode" in
+    grasp-check) exec "$py" -m vision.check_grasp "$@" ;;
+    autonomous) exec "$py" -m vision.autonomous "$@" ;;
     scan) exec "$py" -m vision.scan "$@" ;;
     see-move) exec "$py" -m vision.sim_scan "$@" ;;
     benchmark) exec "$py" -m vision.evaluate_pose "$@" ;;
@@ -16,7 +18,7 @@ case "$mode" in
     dataset) exec "$py" -m vision.generate_dataset "$@" ;;
     audit) exec "$py" -m vision.verify "$@" ;;
     baseline) exec "$py" -m vision.baseline "$@" ;;
-    test) exec "$py" -m pytest -q test_play.py checkmate-arm-starter/tests chess-sim/test_simulation.py vision/test_vision.py vision/test_pose.py "$@" ;;
+    test) exec "$py" -m pytest -q test_play.py checkmate-arm-starter/tests chess-sim/test_simulation.py vision/test_vision.py vision/test_pose.py vision/test_autonomous.py "$@" ;;
     terminal) exec "$py" play.py "$@" ;;
 esac
 cd chess-sim
@@ -31,7 +33,7 @@ case "$mode" in
             exec "$py" "$root/.venv/bin/mjpython" run_game.py --view "$@"
         fi
         exec "$py" run_game.py --view "$@" ;;
-    *) echo "Usage: ./sim {video|play|game|demo|score|test|terminal|live|dataset|audit|baseline|inspect|scan|see-move|benchmark} [options]"
+    *) echo "Usage: ./sim {video|play|game|demo|score|test|terminal|live|dataset|audit|baseline|inspect|scan|see-move|benchmark|autonomous|grasp-check} [options]"
        echo 'Example: ./sim live --moves "e2e4 d7d5 e4d5"'
        [ "$mode" = help ] ;;
 esac
