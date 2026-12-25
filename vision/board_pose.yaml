@@ -1,0 +1,13 @@
+# Single-scale Ultralytics pose detector for one large board per image.
+nc: 1
+kpt_shape: [4, 3]
+backbone:
+  - [-1, 1, Conv, [16, 5, 2]]
+  - [-1, 1, Conv, [24, 3, 2]]
+  - [-1, 1, Conv, [32, 3, 2]]
+  - [-1, 1, C2f, [32, True]]
+  - [-1, 1, Conv, [64, 3, 2]]
+  - [-1, 1, C2f, [64, True]]
+  - [-1, 1, Conv, [96, 3, 1]]
+head:
+  - [[6], 1, Pose, [nc, kpt_shape]]

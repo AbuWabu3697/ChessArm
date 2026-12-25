@@ -1,0 +1,63 @@
+{
+  "split": "test",
+  "boards": 100,
+  "accepted": 100,
+  "rejected": {},
+  "raw_corner_px": {
+    "mean": 1.985897183418274,
+    "p95": 4.139982223510742,
+    "max": 6.744407653808594
+  },
+  "refined_corner_px": {
+    "mean": 0.24019008874893188,
+    "p95": 0.5384200811386108,
+    "max": 0.9841598868370056
+  },
+  "oracle_correct": 6200,
+  "raw_correct": 5084,
+  "refined_correct": 6203,
+  "squares": 6400,
+  "perfect_boards": 10,
+  "examples": [
+    "test/00900.jpg",
+    "test/00931.jpg",
+    "test/00932.jpg"
+  ],
+  "occupancy_correct": 6394,
+  "moves_on_accepted": {
+    "correct": 93,
+    "abstained": 7
+  },
+  "errors": {
+    "B -> P": 9,
+    "N -> B": 24,
+    "N -> P": 12,
+    "n -> b": 45,
+    "B -> N": 17,
+    "p -> n": 3,
+    "b -> n": 30,
+    "R -> N": 6,
+    "N -> R": 3,
+    "n -> r": 9,
+    "n -> p": 4,
+    "R -> B": 1,
+    "Q -> N": 1,
+    "P -> R": 4,
+    "p -> b": 3,
+    "R -> P": 3,
+    ". -> B": 1,
+    "R -> Q": 1,
+    "k -> K": 1,
+    "q -> r": 3,
+    "P -> N": 6,
+    "b -> r": 3,
+    "B -> R": 1,
+    "N -> .": 1,
+    "P -> .": 1,
+    "P -> B": 1,
+    ". -> N": 1,
+    ". -> R": 1,
+    "N -> Q": 1,
+    "r -> b": 1
+  }
+}

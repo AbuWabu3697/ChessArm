@@ -1,0 +1,17 @@
+.venv*/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.DS_Store
+.env
+.env.*
+*.pem
+*.key
+/*.zip
+chess-sim/data/
+chess-sim/outputs/
+vision/data/*
+!vision/data/boards/
+vision/models/config/
+runs/

@@ -1,0 +1,400 @@
+Stockfish 19
+1. e4 (e2e4)
+   P  e2 -> e4
+   0.56 mm off, 0.05 degrees lean
+2. c5 (c7c5)
+   p  c7 -> c5
+   0.63 mm off, 0.10 degrees lean
+3. Nf3 (g1f3)
+   N  g1 -> f3
+   1.04 mm off, 0.09 degrees lean
+4. d6 (d7d6)
+   p  d7 -> d6
+   0.87 mm off, 0.11 degrees lean
+5. d4 (d2d4)
+   P  d2 -> d4
+   0.57 mm off, 0.09 degrees lean
+6. cxd4 (c5d4)
+   P  d4 -> grave:0
+   1.89 mm off, 0.12 degrees lean
+   p  c5 -> d4
+   0.51 mm off, 0.08 degrees lean
+7. Nxd4 (f3d4)
+   p  d4 -> grave:1
+   1.65 mm off, 0.10 degrees lean
+   N  f3 -> d4
+   1.11 mm off, 0.08 degrees lean
+8. Nf6 (g8f6)
+   n  g8 -> f6
+   4.89 mm off, 0.07 degrees lean
+9. Nc3 (b1c3)
+   N  b1 -> c3
+   1.07 mm off, 0.07 degrees lean
+10. a6 (a7a6)
+   p  a7 -> a6
+   0.75 mm off, 0.08 degrees lean
+11. Be2 (f1e2)
+   B  f1 -> e2
+   1.09 mm off, 0.08 degrees lean
+12. e5 (e7e5)
+   p  e7 -> e5
+   0.98 mm off, 0.09 degrees lean
+13. Nb3 (d4b3)
+   N  d4 -> b3
+   1.08 mm off, 0.07 degrees lean
+14. Be7 (f8e7)
+   b  f8 -> e7
+   3.36 mm off, 0.05 degrees lean
+15. Be3 (c1e3)
+   B  c1 -> e3
+   1.15 mm off, 0.07 degrees lean
+16. Be6 (c8e6)
+   b  c8 -> e6
+   3.03 mm off, 0.07 degrees lean
+17. Nd5 (c3d5)
+   N  c3 -> d5
+   1.07 mm off, 0.06 degrees lean
+18. Nbd7 (b8d7)
+   n  b8 -> d7
+   0.31 mm off, 0.09 degrees lean
+19. Qd3 (d1d3)
+   Q  d1 -> d3
+   1.55 mm off, 0.08 degrees lean
+20. O-O (e8g8)
+   k  e8 -> g8
+   0.76 mm off, 0.05 degrees lean
+   r  h8 -> f8
+   6.20 mm off, 0.08 degrees lean
+21. O-O (e1g1)
+   K  e1 -> g1
+   1.71 mm off, 0.07 degrees lean
+   R  h1 -> f1
+   1.16 mm off, 0.08 degrees lean
+22. Bxd5 (e6d5)
+   N  d5 -> grave:2
+   1.60 mm off, 0.07 degrees lean
+   b  e6 -> d5
+   1.04 mm off, 0.08 degrees lean
+23. exd5 (e4d5)
+   b  d5 -> grave:3
+   1.69 mm off, 0.10 degrees lean
+   P  e4 -> d5
+   0.55 mm off, 0.09 degrees lean
+24. Nc5 (d7c5)
+   n  d7 -> c5
+   1.03 mm off, 0.09 degrees lean
+25. Nxc5 (b3c5)
+   n  c5 -> grave:4
+   1.47 mm off, 0.08 degrees lean
+   N  b3 -> c5
+   1.02 mm off, 0.10 degrees lean
+26. dxc5 (d6c5)
+   N  c5 -> grave:5
+   1.75 mm off, 0.10 degrees lean
+   p  d6 -> c5
+   0.54 mm off, 0.11 degrees lean
+27. Rad1 (a1d1)
+   R  a1 -> d1
+   1.29 mm off, 0.10 degrees lean
+28. Bd6 (e7d6)
+   b  e7 -> d6
+   0.53 mm off, 0.07 degrees lean
+29. Bg5 (e3g5)
+   B  e3 -> g5
+   0.84 mm off, 0.08 degrees lean
+30. e4 (e5e4)
+   p  e5 -> e4
+   0.77 mm off, 0.08 degrees lean
+31. Qe3 (d3e3)
+   Q  d3 -> e3
+   1.64 mm off, 0.06 degrees lean
+32. h6 (h7h6)
+   p  h7 -> h6
+   0.66 mm off, 0.09 degrees lean
+33. Bh4 (g5h4)
+   B  g5 -> h4
+   0.92 mm off, 0.09 degrees lean
+34. c4 (c5c4)
+   p  c5 -> c4
+   0.50 mm off, 0.08 degrees lean
+35. Qd4 (e3d4)
+   Q  e3 -> d4
+   1.64 mm off, 0.06 degrees lean
+36. Rc8 (a8c8)
+   r  a8 -> c8
+   1.83 mm off, 0.08 degrees lean
+37. Bxf6 (h4f6)
+   n  f6 -> grave:6
+   0.97 mm off, 0.08 degrees lean
+   B  h4 -> f6
+   1.09 mm off, 0.10 degrees lean
+38. Qxf6 (d8f6)
+   B  f6 -> grave:7
+   1.25 mm off, 0.06 degrees lean
+   q  d8 -> f6
+   1.36 mm off, 0.07 degrees lean
+39. Qxf6 (d4f6)
+   q  f6 -> grave:8
+   1.68 mm off, 0.07 degrees lean
+   Q  d4 -> f6
+   1.85 mm off, 0.08 degrees lean
+40. gxf6 (g7f6)
+   Q  f6 -> grave:9
+   1.58 mm off, 0.07 degrees lean
+   p  g7 -> f6
+   0.15 mm off, 0.09 degrees lean
+41. Bg4 (e2g4)
+   B  e2 -> g4
+   0.86 mm off, 0.08 degrees lean
+42. Rc5 (c8c5)
+   r  c8 -> c5
+   0.86 mm off, 0.07 degrees lean
+43. Bf5 (g4f5)
+   B  g4 -> f5
+   0.92 mm off, 0.10 degrees lean
+44. Re8 (f8e8)
+   r  f8 -> e8
+   0.11 mm off, 0.10 degrees lean
+45. Rfe1 (f1e1)
+   R  f1 -> e1
+   1.12 mm off, 0.10 degrees lean
+46. Ra5 (c5a5)
+   r  c5 -> a5
+   1.18 mm off, 0.09 degrees lean
+47. a3 (a2a3)
+   P  a2 -> a3
+   0.53 mm off, 0.08 degrees lean
+48. Re5 (e8e5)
+   r  e8 -> e5
+   2.63 mm off, 0.06 degrees lean
+49. g4 (g2g4)
+   P  g2 -> g4
+   0.60 mm off, 0.09 degrees lean
+50. Raxd5 (a5d5)
+   P  d5 -> grave:10
+   1.68 mm off, 0.11 degrees lean
+   r  a5 -> d5
+   0.91 mm off, 0.07 degrees lean
+51. Rxd5 (d1d5)
+   r  d5 -> grave:11
+   1.62 mm off, 0.09 degrees lean
+   R  d1 -> d5
+   0.85 mm off, 0.11 degrees lean
+52. Rxd5 (e5d5)
+   R  d5 -> grave:12
+   1.49 mm off, 0.09 degrees lean
+   r  e5 -> d5
+   0.96 mm off, 0.09 degrees lean
+53. Rxe4 (e1e4)
+   p  e4 -> grave:13
+   1.21 mm off, 0.10 degrees lean
+   R  e1 -> e4
+   0.92 mm off, 0.07 degrees lean
+54. Rb5 (d5b5)
+   r  d5 -> b5
+   0.99 mm off, 0.08 degrees lean
+55. Rd4 (e4d4)
+   R  e4 -> d4
+   1.07 mm off, 0.09 degrees lean
+56. Bf8 (d6f8)
+   b  d6 -> f8
+   1.75 mm off, 0.08 degrees lean
+57. Rxc4 (d4c4)
+   p  c4 -> grave:14
+   4.14 mm off, 0.12 degrees lean
+   R  d4 -> c4
+   0.97 mm off, 0.09 degrees lean
+58. Rxb2 (b5b2)
+   P  b2 -> grave:15
+   3.86 mm off, 0.09 degrees lean
+   r  b5 -> b2
+   0.91 mm off, 0.09 degrees lean
+59. a4 (a3a4)
+   P  a3 -> a4
+   0.51 mm off, 0.09 degrees lean
+60. b6 (b7b6)
+   p  b7 -> b6
+   0.11 mm off, 0.08 degrees lean
+61. Kf1 (g1f1)
+   K  g1 -> f1
+   1.48 mm off, 0.09 degrees lean
+62. a5 (a6a5)
+   p  a6 -> a5
+   0.36 mm off, 0.10 degrees lean
+63. Ke2 (f1e2)
+   K  f1 -> e2
+   1.59 mm off, 0.06 degrees lean
+64. b5 (b6b5)
+   p  b6 -> b5
+   0.51 mm off, 0.10 degrees lean
+65. axb5 (a4b5)
+   p  b5 -> grave:16
+   1.23 mm off, 0.08 degrees lean
+   P  a4 -> b5
+   0.74 mm off, 0.08 degrees lean
+66. Rxb5 (b2b5)
+   P  b5 -> grave:17
+   0.88 mm off, 0.12 degrees lean
+   r  b2 -> b5
+   1.06 mm off, 0.08 degrees lean
+67. h3 (h2h3)
+   P  h2 -> h3
+   0.56 mm off, 0.09 degrees lean
+68. Kg7 (g8g7)
+   k  g8 -> g7
+   0.61 mm off, 0.05 degrees lean
+69. Kd3 (e2d3)
+   K  e2 -> d3
+   1.49 mm off, 0.05 degrees lean
+70. Rb6 (b5b6)
+   r  b5 -> b6
+   1.27 mm off, 0.10 degrees lean
+71. Be4 (f5e4)
+   B  f5 -> e4
+   0.91 mm off, 0.07 degrees lean
+72. Rd6+ (b6d6)
+   r  b6 -> d6
+   1.04 mm off, 0.06 degrees lean
+73. Kc3 (d3c3)
+   K  d3 -> c3
+   1.50 mm off, 0.06 degrees lean
+74. Ra6 (d6a6)
+   r  d6 -> a6
+   1.17 mm off, 0.07 degrees lean
+75. Kb3 (c3b3)
+   K  c3 -> b3
+   1.48 mm off, 0.08 degrees lean
+76. Rb6+ (a6b6)
+   r  a6 -> b6
+   0.91 mm off, 0.08 degrees lean
+77. Kc3 (b3c3)
+   K  b3 -> c3
+   1.49 mm off, 0.06 degrees lean
+78. Ra6 (b6a6)
+   r  b6 -> a6
+   1.08 mm off, 0.06 degrees lean
+79. Ra4 (c4a4)
+   R  c4 -> a4
+   1.00 mm off, 0.10 degrees lean
+80. Bb4+ (f8b4)
+   b  f8 -> b4
+   0.76 mm off, 0.08 degrees lean
+81. Kc4 (c3c4)
+   K  c3 -> c4
+   1.48 mm off, 0.06 degrees lean
+82. Re6 (a6e6)
+   r  a6 -> e6
+   1.15 mm off, 0.06 degrees lean
+83. f3 (f2f3)
+   P  f2 -> f3
+   0.58 mm off, 0.09 degrees lean
+84. Re8 (e6e8)
+   r  e6 -> e8
+   0.94 mm off, 0.10 degrees lean
+85. Kb3 (c4b3)
+   K  c4 -> b3
+   1.48 mm off, 0.07 degrees lean
+86. f5 (f6f5)
+   p  f6 -> f5
+   0.57 mm off, 0.07 degrees lean
+87. gxf5 (g4f5)
+   p  f5 -> grave:18
+   1.89 mm off, 0.09 degrees lean
+   P  g4 -> f5
+   0.53 mm off, 0.11 degrees lean
+88. Rb8 (e8b8)
+   r  e8 -> b8
+   1.45 mm off, 0.09 degrees lean
+89. c3 (c2c3)
+   P  c2 -> c3
+   0.74 mm off, 0.07 degrees lean
+90. Be7+ (b4e7)
+   b  b4 -> e7
+   1.25 mm off, 0.05 degrees lean
+91. Kc2 (b3c2)
+   K  b3 -> c2
+   1.50 mm off, 0.07 degrees lean
+92. Rc8 (b8c8)
+   r  b8 -> c8
+   0.34 mm off, 0.09 degrees lean
+93. c4 (c3c4)
+   P  c3 -> c4
+   0.55 mm off, 0.09 degrees lean
+94. Bb4 (e7b4)
+   b  e7 -> b4
+   1.28 mm off, 0.08 degrees lean
+95. Kb3 (c2b3)
+   K  c2 -> b3
+   1.48 mm off, 0.08 degrees lean
+96. Rb8 (c8b8)
+   r  c8 -> b8
+   0.80 mm off, 0.08 degrees lean
+97. Bd5 (e4d5)
+   B  e4 -> d5
+   0.92 mm off, 0.08 degrees lean
+98. Be7+ (b4e7)
+   b  b4 -> e7
+   1.25 mm off, 0.09 degrees lean
+99. Kc2 (b3c2)
+   K  b3 -> c2
+   1.47 mm off, 0.09 degrees lean
+100. Bb4 (e7b4)
+   b  e7 -> b4
+   1.28 mm off, 0.08 degrees lean
+101. Ra2 (a4a2)
+   R  a4 -> a2
+   0.98 mm off, 0.10 degrees lean
+102. Kf6 (g7f6)
+   k  g7 -> f6
+   1.95 mm off, 0.05 degrees lean
+103. Kb3 (c2b3)
+   K  c2 -> b3
+   1.48 mm off, 0.06 degrees lean
+104. Bd6+ (b4d6)
+   b  b4 -> d6
+   1.11 mm off, 0.08 degrees lean
+105. Kc3 (b3c3)
+   K  b3 -> c3
+   1.48 mm off, 0.06 degrees lean
+106. Bb4+ (d6b4)
+   b  d6 -> b4
+   1.10 mm off, 0.10 degrees lean
+107. Kc2 (c3c2)
+   K  c3 -> c2
+   1.48 mm off, 0.08 degrees lean
+108. h5 (h6h5)
+   p  h6 -> h5
+   0.35 mm off, 0.07 degrees lean
+109. Kb3 (c2b3)
+   K  c2 -> b3
+   1.48 mm off, 0.07 degrees lean
+110. Be7+ (b4e7)
+   b  b4 -> e7
+   1.25 mm off, 0.07 degrees lean
+111. Kc2 (b3c2)
+   K  b3 -> c2
+   1.48 mm off, 0.07 degrees lean
+112. Bb4 (e7b4)
+   b  e7 -> b4
+   1.31 mm off, 0.09 degrees lean
+113. Kb3 (c2b3)
+   K  c2 -> b3
+   1.48 mm off, 0.08 degrees lean
+114. Be7+ (b4e7)
+   b  b4 -> e7
+   1.25 mm off, 0.08 degrees lean
+115. Kc3 (b3c3)
+   K  b3 -> c3
+   1.47 mm off, 0.07 degrees lean
+116. Bb4+ (e7b4)
+   b  e7 -> b4
+   1.34 mm off, 0.10 degrees lean
+. r . . . . . .
+. . . . . p . .
+. . . . . k . .
+p . . B . P . p
+. b P . . . . .
+. . K . . P . P
+R . . . . . . .
+. . . . . . . .
+116 plies, 137 transfers verified. Result 1/2-1/2

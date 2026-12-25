@@ -1,0 +1,9 @@
+[Event "SO-101 MuJoCo self-play"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "Stockfish 19"]
+[Black "Stockfish 19"]
+[Result "1/2-1/2"]
+
+1. e4 c5 2. Nf3 d6 3. d4 cxd4 4. Nxd4 Nf6 5. Nc3 a6 6. Be2 e5 7. Nb3 Be7 8. Be3 Be6 9. Nd5 Nbd7 10. Qd3 O-O 11. O-O Bxd5 12. exd5 Nc5 13. Nxc5 dxc5 14. Rad1 Bd6 15. Bg5 e4 16. Qe3 h6 17. Bh4 c4 18. Qd4 Rc8 19. Bxf6 Qxf6 20. Qxf6 gxf6 21. Bg4 Rc5 22. Bf5 Re8 23. Rfe1 Ra5 24. a3 Re5 25. g4 Raxd5 26. Rxd5 Rxd5 27. Rxe4 Rb5 28. Rd4 Bf8 29. Rxc4 Rxb2 30. a4 b6 31. Kf1 a5 32. Ke2 b5 33. axb5 Rxb5 34. h3 Kg7 35. Kd3 Rb6 36. Be4 Rd6+ 37. Kc3 Ra6 38. Kb3 Rb6+ 39. Kc3 Ra6 40. Ra4 Bb4+ 41. Kc4 Re6 42. f3 Re8 43. Kb3 f5 44. gxf5 Rb8 45. c3 Be7+ 46. Kc2 Rc8 47. c4 Bb4 48. Kb3 Rb8 49. Bd5 Be7+ 50. Kc2 Bb4 51. Ra2 Kf6 52. Kb3 Bd6+ 53. Kc3 Bb4+ 54. Kc2 h5 55. Kb3 Be7+ 56. Kc2 Bb4 57. Kb3 Be7+ 58. Kc3 Bb4+ 1/2-1/2

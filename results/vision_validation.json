@@ -1,0 +1,28 @@
+{
+  "validation_images": 100,
+  "correct_squares": 6392,
+  "square_accuracy": 0.99875,
+  "perfect_boards": 96,
+  "order": [
+    ".",
+    "w",
+    "b"
+  ],
+  "actual_rows_predicted_columns": [
+    [
+      4079,
+      4,
+      0
+    ],
+    [
+      4,
+      1159,
+      0
+    ],
+    [
+      0,
+      0,
+      1154
+    ]
+  ]
+}

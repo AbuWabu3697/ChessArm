@@ -1,0 +1,37 @@
+#!/bin/sh
+# Keep the project's spaces out of the mjpython shebang.
+set -eu
+cd "$(dirname "$0")"
+root="$PWD"
+py="$root/.venv/bin/python"
+if [ ! -x "$py" ]; then echo 'Set up Python first. See RUN_SIM.md.' >&2; exit 1; fi
+export PATH="$root/.venv/bin:$PATH"
+mode="${1:-help}"
+if [ "$#" -gt 0 ]; then shift; fi
+case "$mode" in
+    scan) exec "$py" -m vision.scan "$@" ;;
+    see-move) exec "$py" -m vision.sim_scan "$@" ;;
+    benchmark) exec "$py" -m vision.evaluate_pose "$@" ;;
+    inspect) exec "$py" -m vision.inspect_board "$@" ;;
+    dataset) exec "$py" -m vision.generate_dataset "$@" ;;
+    audit) exec "$py" -m vision.verify "$@" ;;
+    baseline) exec "$py" -m vision.baseline "$@" ;;
+    test) exec "$py" -m pytest -q test_play.py checkmate-arm-starter/tests chess-sim/test_simulation.py vision/test_vision.py vision/test_pose.py "$@" ;;
+    terminal) exec "$py" play.py "$@" ;;
+esac
+cd chess-sim
+case "$mode" in
+    video) exec "$py" first_move.py --cpu "$@" ;;
+    play) exec "$py" run_game.py --human "$@" ;;
+    game) exec "$py" run_game.py "$@" ;;
+    demo) exec "$py" run_game.py --moves "e2e4 d7d5 e4d5" "$@" ;;
+    score) exec "$py" evaluate.py "$@" ;;
+    live)
+        if [ "$(uname -s)" = Darwin ]; then
+            exec "$py" "$root/.venv/bin/mjpython" run_game.py --view "$@"
+        fi
+        exec "$py" run_game.py --view "$@" ;;
+    *) echo "Usage: ./sim {video|play|game|demo|score|test|terminal|live|dataset|audit|baseline|inspect|scan|see-move|benchmark} [options]"
+       echo 'Example: ./sim live --moves "e2e4 d7d5 e4d5"'
+       [ "$mode" = help ] ;;
+esac

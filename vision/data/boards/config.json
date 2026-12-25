@@ -1,0 +1,7 @@
+{
+  "count": 1000,
+  "seed": 42,
+  "size": 448,
+  "renderer": "MuJoCo geometry + Embree",
+  "corners": "a8 h8 h1 a1 outer corners"
+}

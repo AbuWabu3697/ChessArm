@@ -1,0 +1,8 @@
+-r ../chess-sim/requirements.txt
+-r ../chess-sim/requirements-preview.txt
+opencv-python==5.1.0.95
+scikit-learn==1.10.0
+joblib==1.6.0
+torch==2.7.1
+torchvision==0.22.1
+ultralytics==8.4.255

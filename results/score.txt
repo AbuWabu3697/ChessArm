@@ -1,0 +1,4 @@
+quiet     25/25
+capture   25/25
+castling  25/25
+promotion 25/25
