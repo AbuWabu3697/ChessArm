@@ -1,11 +1,15 @@
 """Play White by placing pieces in MuJoCo. Confirm both sides from RGB."""
 import argparse
+from dataclasses import dataclass
+import math
 import shutil
 import sys
 
 import chess
 import chess.engine
 import mujoco
+
+from checkmate.plan import plan
 
 from .camera import SIM, SimCamera
 from .grasp import targets
@@ -18,7 +22,21 @@ from scene import BOARD_TOP, place_xy
 from sim_arm import SimArm
 
 
-def place_by_hand(arm, steps):
+@dataclass(frozen=True)
+class Drop:
+    """Board view in millimeters (right, up), clockwise yaw in degrees."""
+    right: float = 0
+    up: float = 0
+    yaw: float = 0
+
+    def __post_init__(self):
+        if not all(math.isfinite(v) for v in (self.right, self.up, self.yaw)):
+            raise ValueError("Non-finite placement")
+        if math.hypot(self.right, self.up) > 12 or abs(self.yaw) > 180:
+            raise ValueError("Drop within 12 mm of center with yaw in ±180°")
+
+
+def place_by_hand(arm, steps, destination=None, drop=Drop()):
     """Emulate lifting and placing by setting only the moved bodies' free joints."""
     for step in steps:
         name = arm.at.pop(step.pick)
@@ -26,7 +44,11 @@ def place_by_hand(arm, steps):
         q = arm.model.jnt_qposadr[joint]
         v = arm.model.jnt_dofadr[joint]
         xy = place_xy(step.place)
-        arm.data.qpos[q:q+7] = [*xy, BOARD_TOP + .001, 1, 0, 0, 0]
+        angle = 0
+        if step.place == destination:
+            xy += [drop.up / 1000, -drop.right / 1000]
+            angle = -math.radians(drop.yaw) / 2
+        arm.data.qpos[q:q+7] = [*xy, BOARD_TOP + .001, math.cos(angle), 0, 0, math.sin(angle)]
         arm.data.qvel[v:v+6] = 0
         arm.at[step.place] = name
         arm.home_xy[name] = xy
@@ -48,7 +70,7 @@ def observe(models, rgb, previous):
                     and result["confidence"][sq] >= .8
                     and result["occupancy_floor"] >= .8):
                 uci = queen.uci()
-    return uci, overlay(rgb, quad)
+    return uci, overlay(rgb, quad), result
 
 
 class Game:
@@ -62,6 +84,9 @@ class Game:
         self.camera = SimCamera(self.arm.model, self.arm.data)
         self.last_targets = []
         self.grasps = []
+        self.drops = {}
+        self.last_drop = None
+        self.reading = None
         self.graves = 0
         self.pending = None
         self.grid = None
@@ -76,7 +101,7 @@ class Game:
         self.phase, self.message = phase, message
         self.publish(self, message)
 
-    def execute(self, move):
+    def execute(self, move, drop=Drop()):
         if self.pending or self.phase not in ("ready", "thinking"):
             raise RuntimeError("Resolve the previous move first")
         steps = checked_plan(self.board, move, self.arm, self.graves)
@@ -84,7 +109,9 @@ class Game:
         self.grid = None
         if self.board.turn == chess.WHITE:
             self.status("placing", "Placing White's move")
-            place_by_hand(self.arm, steps)
+            dest = chess.square_name(move.to_square)
+            self.last_drop = dict(square=dest, **vars(drop))
+            place_by_hand(self.arm, steps, dest, drop)
         else:
             self.grasps = []
             self.last_targets = []
@@ -96,8 +123,12 @@ class Game:
                 return
             self.last_targets = picks
             for step, (src, goal, score) in zip(steps, picks):
+                # Score only after the RGB pipeline has frozen all targets.
+                actual = self.arm.data.body(self.arm.at[step.pick]).xpos[:2]
+                error_mm = math.dist(src, actual) * 1000
                 self.grasps.append(f"{step.pick} → {step.place} · X {src[0]*1000:.1f}  "
-                                   f"Y {src[1]*1000:.1f} mm · fit {score:.2f}")
+                                   f"Y {src[1]*1000:.1f} mm\n"
+                                   f"fit {score:.2f} · XY error {error_mm:.2f} mm")
                 self.status("moving", f"Arm playing {self.board.san(move)}")
                 result = self.arm.do(step, targets=(src, goal))
                 if not result.ok:
@@ -119,7 +150,12 @@ class Game:
         rgb = self.camera.read()
         self.grid = rgb[:, :, ::-1]
         try:
-            detected, self.grid = observe(self.models, rgb, self.board.copy())
+            self.reading = None
+            detected, self.grid, self.reading = observe(self.models, rgb, self.board.copy())
+            if self.board.turn == chess.WHITE and self.reading is not None:
+                sq = self.last_drop["square"]
+                self.last_drop.update(label=self.reading["pieces"][sq],
+                                      score=self.reading["confidence"][sq], detected=detected)
         except BoardUncertain as error:
             self.status("paused", f"Camera uncertain · {error}")
             return
@@ -128,7 +164,11 @@ class Game:
             self.status("paused", f"Camera saw {detected or 'no confident move'} · position held")
             return
         move = self.board.parse_uci(detected)
-        self.graves += int(self.board.is_capture(move)) + int(bool(move.promotion))
+        for step in plan(self.board, move, self.graves):
+            self.graves += int(step.place.startswith("grave:"))
+            self.drops.pop(step.pick, None)
+        if self.board.turn == chess.WHITE:
+            self.drops[self.last_drop["square"]] = self.last_drop
         self.board.push(move)
         self.pending = None
         print(f"{self.board.ply()} verified {move}", flush=True)
@@ -139,7 +179,7 @@ class Game:
         else:
             self.status("ready", f"Verified {move} · Your move")
 
-    def turn(self, action):
+    def turn(self, action, drop=Drop()):
         if action == "rescan" and self.phase == "blocked":
             # No transfer started. Retry localization for the same engine move.
             move, self.pending = self.pending, None
@@ -152,7 +192,7 @@ class Game:
             move = self.board.parse_uci(action)
             if not move or move.promotion not in (None, chess.QUEEN):
                 raise ValueError("Select a legal move. Only queen promotion is supported.")
-            self.execute(move)
+            self.execute(move, drop)
         else:
             raise ValueError("Wait for verification")
         if self.phase == "thinking":

@@ -1,0 +1,13 @@
+{
+  "counts": {
+    "train": 9750,
+    "val": 620,
+    "reg": 1568,
+    "finalL": 200,
+    "finalS": 320
+  },
+  "images": 12448,
+  "layouts": 11503,
+  "min_clearance_mm": 0.0018087244375806222,
+  "cross_split_duplicates": 0
+}

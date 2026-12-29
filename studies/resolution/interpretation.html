@@ -1,0 +1,29 @@
+<section><h2>Decision · Keep R3 as the experimental reference</h2>
+<p>On 200 new legal positions, R3 averaged <b>96.66% occupied accuracy, 44.17% perfect boards and 84.33% recognized moves</b>. Across the same three seeds, matched H3 reached 93.75%, 20.83% and 73.67%. R3 eliminated 46.7% of H3’s occupied errors. The goals of 97%, 50% and 90% remain open. Keep gameplay unchanged and carry R4 as the matched pixel-only control.</p>
+<p>We tested whether larger inputs preserve useful geometry, reduce reliance on position and let the unchanged move recognizer succeed more often. The larger tensor helps. The evidence for extra source detail is inconclusive. Even 96.66% means about one mistaken occupied square per typical board, before false positives on empty squares.</p>
+<h3>Primary result · three-seed mean differences in percentage points</h3>
+<p>Resample the same 200 games 5,000 times, keeping the three trained seeds paired and fixed. Intervals describe board uncertainty. The final column is the sample SD of the paired differences across seeds. See paired_seeds.csv for all contrasts.</p>
+<table><tr><th>Comparison</th><th>Occupied Δ</th><th>95% interval</th><th>Seed SD</th></tr>
+<tr><td>R1 − H2</td><td>+2.02</td><td>+1.57 to +2.47</td><td>0.61</td></tr>
+<tr><td>R2 − H5</td><td>+2.40</td><td>+1.99 to +2.80</td><td>0.29</td></tr>
+<tr><td>R3 − H3</td><td>+2.92</td><td>+2.43 to +3.41</td><td>0.28</td></tr>
+<tr><td>R4 − H6</td><td>+2.69</td><td>+2.25 to +3.14</td><td>0.40</td></tr>
+<tr><td>R1 − I1</td><td>+0.01</td><td>−0.31 to +0.34</td><td>0.27</td></tr>
+<tr><td>R4 − I2</td><td>+0.20</td><td>−0.12 to +0.53</td><td>0.51</td></tr>
+<tr><td>R2 − R1</td><td>+0.01</td><td>−0.29 to +0.31</td><td>0.26</td></tr>
+<tr><td>R4 − R3</td><td>−0.30</td><td>−0.62 to +0.01</td><td>0.49</td></tr></table></section>
+<section><h2>Twelve research answers</h2>
+<ol>
+<li><b>Resolution.</b> All four native pairings improved by 2.02–2.92 points. The largest matched gain was R3 over H3.</li>
+<li><b>Additional detail.</b> Both direct-versus-bilinear intervals include zero. R4’s seed 42 advantage over I2 weakened across repeats. Image scale, smoothing and relative receptive field may explain gains. The 896 camera gave R3 +0.31 points [−0.14, +0.76] on seed 42. This single inference-only test cannot rule out benefits from matched high-resolution training.</li>
+<li><b>Knight and bishop.</b> On the original 200 games H2 made 130 swaps, matched R1 made 83 (36.2% fewer) and R3 made 69 (46.9% fewer, also changing the mix). The 65-swap goal was missed. On new games R3 reduced the conditional swap rate by 5.23 points [3.85, 6.66] versus H3 across seeds, a 45.4% relative reduction. The direct crops show sharper edges than interpolation, but a foreshortened head, a dark neck in shadow and a rounded bishop top can still give similar silhouettes. Recoveries and regressions occur even with little clipping.</li>
+<li><b>Placement.</b> At 10–12 mm, H3 averaged 88.44% versus 93.39% for R3. All five displacement and all four yaw bins improved for this pair at seed 42. Extreme offsets still trail the center. Grouped comparisons cannot isolate the causal effect of yaw.</li>
+<li><b>Coordinate reliance.</b> Under substitution H2 to R1 fell from 2.37% to 1.38% changed predictions and H3 to R3 from 1.61% to 0.79%. Only the latter native model cleared the 1% goal. An explicit coordinate change can still alter R3’s answer.</li>
+<li><b>Training mix.</b> The 25/75 mix gave the strongest synthetic and rare results among direct models. R3 led on average legal accuracy and perfect boards. For pixel-only legal recognition, 50/50 R2 edged R4. There is no universal winner.</li>
+<li><b>Removing XY.</b> Both matched pixel-only models pass the −1 point legal margin on the paired three-seed estimate. R4 had stronger rare recognition and slightly better move recognition than R3 but three points fewer perfect boards and higher seed variation. R2 is competitive. Explicit coordinates are optional here. Permanent removal needs broader camera and real-board tests.</li>
+<li><b>Reconstruction.</b> R3 gained 23.33 points [17.83, 28.50] against H3. Over half the boards still contain an error.</li>
+<li><b>Gameplay.</b> R3 gained 10.67 points [6.50, 15.00] against H3. Stationary failures fell from 94 to 53 and confidence holds from 62 to 38 across three runs of the same 200 trials. On the old H2 benchmark R3 gained only one correct move, with stationary failures rising 22 to 25 and confidence holds falling 20 to 15. No wrong move was accepted on new trials. A rejection can be justified by genuine uncertainty. R3 had 38 wrong labels at ≥90% confidence in seed 42, so lowering the threshold would require separate safety testing.</li>
+<li><b>Cost.</b> Median CPU batch time rose from 7.98 to 19.91 ms and total vision time from 12.02 to 24.29 ms for H3 versus R3. Roughly 41 sequential vision passes per second is practical for turn-based play, excluding capture, arm motion and chess processing.</li>
+<li><b>Failure mechanisms.</b> Of 165 seed 42 occupied R3 errors, 23% were clipped versus 6.7% of all pieces, 3% lost substantial pixels to neighbors and 40% were off-axis versus 26.9% overall. Foreign pixels were prominent in 11.5% versus 2.3% overall. These are overlapping opportunities for crop, viewpoint and perspective tests. 43% had none of the five flags and merit silhouette or architecture investigation. The shares recoverable by each intervention cannot be inferred from these observations. Another 23 errors were false positives on empty squares.</li>
+<li><b>Reference.</b> Keep validation-selected R3 and matched R4. After review, test one physical margin change at a time on identical scenes. Measure clipped-piece recovery alongside new neighbor errors and compare at fixed pixel density. Study silhouette search separately. No margin changes or 128-pixel training were made.</li>
+</ol></section>

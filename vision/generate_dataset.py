@@ -89,11 +89,22 @@ class DatasetScene:
             body = self.m.body(name)
             q = self.d.joint(body.jntadr[0]).qpos
             yaw = rng.uniform(-np.pi,np.pi)
-            q[:3] = [*(square_xy(sq)+rng.uniform(-.003,.003,2)),Z]
+            # Draw even for paired experiments so yaw and sensor noise stay identical.
+            delta = rng.uniform(-.003,.003,2)
+            if "offset_mm" in record:
+                right, up = record["offset_mm"][chess.square_name(sq)]
+                delta = np.array([up, -right]) / 1000
+            q[:3] = [*(square_xy(sq)+delta),Z]
             q[3:] = [np.cos(yaw/2),0,0,np.sin(yaw/2)]
             key = chess.square_name(sq)
             active[body.id] = key
             pieces[key] = dict(symbol=p.symbol(),xyz=q[:3].tolist(),yaw_offset_rad=yaw)
+        # Optional post-test counterfactual. Hide neighbors after all random
+        # draws, retaining the same camera, piece poses and noise sequence.
+        for body_id, key in list(active.items()):
+            if key in record.get("omit_neighbors", ()):
+                del active[body_id]
+                del pieces[key]
         # Kinematics only. No dynamic stepping or synthetic grasp labels.
         mujoco.mj_fwdPosition(self.m,self.d)
         # Free bodies not in this position must cast neither shadows nor labels.
@@ -115,6 +126,13 @@ class DatasetScene:
         renderer.colors = np.array(colors+[[.19,.255,.32]],'f')
         renderer.update_scene(self.d,"overhead")
         image, ids = renderer.render(light_direction=style["light"],grain=style["grain"],return_ids=True)
+        if "mask_path" in record:
+            # Evaluation diagnostics only. Zero for background, 1..64 for pieces.
+            lookup = np.zeros(self.m.nbody, dtype=np.uint8)
+            for body, key in active.items():
+                lookup[body] = chess.parse_square(key) + 1
+            mask = np.where(ids >= 0, lookup[self.m.geom_bodyid[ids]], 0)
+            Image.fromarray(mask).save(record.pop("mask_path"))
         pixels = np.bincount(self.m.geom_bodyid[ids[ids>=0]], minlength=self.m.nbody)
         for body, key in active.items():
             pieces[key]["pixels"] = int(pixels[body])

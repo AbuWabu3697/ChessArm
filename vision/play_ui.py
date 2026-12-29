@@ -16,6 +16,7 @@ def jpeg(image):
 
 def serve(factory, engine, models, port):
     from cpu_preview import Preview
+    from .autonomous import Drop
     html = Path(__file__).with_name("play.html")
     commands = Queue()
     lock = Lock()
@@ -30,6 +31,8 @@ def serve(factory, engine, models, port):
         board = game.board
         side.update_scene(game.arm.data, "side")
         update(phase=game.phase, message=message, grasps=list(game.grasps),
+               drops={sq: d.copy() for sq, d in game.drops.items()},
+               drop=game.last_drop.copy() if game.last_drop else None,
                pieces={chess.square_name(s): p.symbol() for s, p in board.piece_map().items()},
                legal=[m.uci() for m in board.legal_moves if m.promotion in (None, chess.QUEEN)],
                history=[m.uci() for m in board.move_stack],
@@ -72,6 +75,17 @@ def serve(factory, engine, models, port):
             if len(parts) != 3:
                 return self.send_error(400)
             _, revision, action = parts
+            try:
+                length = int(self.headers.get("Content-Length", "0"))
+                if not 0 <= length <= 256:
+                    raise ValueError
+                coords = json.loads(self.rfile.read(length)) if length else [0, 0, 0]
+                if (not isinstance(coords, list) or len(coords) != 3 or
+                        any(type(v) not in (int, float) for v in coords)):
+                    raise ValueError
+                drop = Drop(*coords)
+            except (ValueError, OverflowError):
+                return self.send_error(400)
             with lock:
                 phase = state["phase"]
                 allowed = (action == "restart" and phase in ("ready","over","paused","blocked","failed")
@@ -80,7 +94,7 @@ def serve(factory, engine, models, port):
                 if not allowed or revision != str(state["revision"]):
                     return self.send_error(409)
                 state.update(phase="busy", message="Processing", revision=state["revision"]+1)
-                commands.put(action)
+                commands.put((action, drop))
             self.send(b"{}")
 
     game = None
@@ -88,10 +102,10 @@ def serve(factory, engine, models, port):
         url = f"http://127.0.0.1:{server.server_port}"
         Thread(target=server.serve_forever, daemon=True).start()
         print(f"Open {url} to play White. Ctrl+C stops the server.", flush=True)
-        commands.put("restart")
+        commands.put(("restart", Drop()))
         try:
             while True:
-                action = commands.get()
+                action, drop = commands.get()
                 try:
                     if action == "restart":
                         if game:
@@ -102,7 +116,7 @@ def serve(factory, engine, models, port):
                         publish(game, game.message)
                     else:
                         next_frame = 0
-                        game.turn(action)
+                        game.turn(action, drop)
                 except Exception as error:
                     if game:
                         game.arm.stop()

@@ -22,17 +22,85 @@ img{width:100%;border-radius:9px;display:block}img:not([src]){display:none}
 #grid{width:39%}.detail{display:flex;align-items:center;gap:16px;margin-top:18px}.detail h2{margin-bottom:6px}
 #history{font:14px/1.8 monospace;overflow:auto;max-height:115px;color:#ddd9c9}section{min-width:0}
 @media(min-width:560px) and (max-width:840px){main{gap:16px}#board button{font-size:4.5vw}.detail{display:block}#grid{width:65%;margin-bottom:10px}h2{font-size:11px;letter-spacing:.5px}small{font-size:8px}}@media(max-width:559px){main{grid-template-columns:1fr}#board button{font-size:9vw}header{margin-bottom:16px}body{padding-top:16px}}
+#board{touch-action:none;user-select:none;-webkit-user-select:none}
+.piece{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;z-index:1}
+#ghost{position:fixed;inset:auto;display:block;z-index:8;color:#fffaf0;-webkit-text-stroke:1px #16261f;font-family:"DejaVu Sans","Apple Symbols",serif;text-shadow:0 4px 10px #0007}
+#board .landing{outline:3px solid #e6ff9d;outline-offset:-3px}
+.controls{display:flex;align-items:center;gap:10px;font-size:13px;margin-top:15px;padding:12px;background:#202c28;border-radius:10px}
+#yaw{min-width:50px;flex:1;accent-color:#c8ed9a}#angle{font-variant-numeric:tabular-nums;min-width:38px}
+#zero{padding:4px 8px;font-size:12px}
+#drop{white-space:pre-line;font:13px/1.6 monospace;color:#b8dfff}
 </style>
 <header><h1>ChessArm <span> / MuJoCo</span></h1><button id="restart" disabled>New game</button></header>
 <main><section><h2>Confirmed position · You play White</h2><div id="board"></div>
+<div class="controls"><label for="yaw">Rotation</label><input id="yaw" type="range" min="-180" max="180" step="5" value="0"><output id="angle">0°</output><button id="zero">Reset</button></div>
 <div class="line"><div role="status" id="status">Connecting…</div><button hidden id="rescan">Rescan</button></div>
-<p id="hint">Select a white piece, then a highlighted square.</p></section>
+<p id="hint">Select a white piece, then a highlighted square.</p><p id="drop"></p></section>
 <section><h2>SO-ARM101 · Side camera</h2><img id="frame" alt="MuJoCo arm and board">
 <p id="pickup" style="font:13px/1.6 monospace;white-space:pre-line"></p><div class="detail"><img id="grid" alt="Latest overhead scan"><div><h2>Last scan</h2><p id="scan">Waiting for a move</p></div></div>
 <hr style="border:0;border-top:1px solid #394740;margin:20px 0"><h2>Verified moves</h2><div id="history">No moves yet</div></section></main>
 <script>
 const el=id=>document.getElementById(id), files='abcdefgh', icons='♟♞♝♜♛♚';
 let game={}, selected='', sending=false;
+const board=el('board'), yaw=el('yaw');
+let drag=null;
+yaw.oninput=()=>el('angle').textContent=yaw.value+'°';
+el('zero').onclick=()=>{yaw.value=0;yaw.oninput()};
+function choose(sq){
+ const legal=selected&&game.legal.find(m=>m.startsWith(selected+sq));
+ if(legal)return send(legal,[0,0,+yaw.value]);
+ selected=selected!==sq&&game.legal.some(m=>m.startsWith(sq))?sq:'';
+ draw();
+}
+function releasePoint(e){
+ const r=board.getBoundingClientRect(),u=(e.clientX-r.left)*8/r.width,v=(e.clientY-r.top)*8/r.height;
+ if(u<0||u>=8||v<0||v>=8)return null;
+ const sq=files[Math.floor(u)]+(8-Math.floor(v));
+ const x=(u%1-.5)*31,y=(.5-v%1)*31;
+ return {sq,x,y,radius:Math.hypot(x,y),move:game.legal.find(m=>m.startsWith(drag.src+sq))};
+}
+board.onpointerdown=e=>{
+ if(game.phase!=='ready'||sending||drag||e.button!==0||!e.isPrimary)return;
+ const b=e.target.closest('button');if(!b)return;
+ const src=b.title;
+ drag={src,id:e.pointerId,x:e.clientX,y:e.clientY,canMove:game.legal.some(m=>m.startsWith(src))};
+ board.setPointerCapture(e.pointerId);
+};
+board.onpointermove=e=>{
+ if(!drag||e.pointerId!==drag.id||!drag.canMove)return;
+ if(!drag.ghost){
+  if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<4)return;
+  selected=drag.src;draw();
+  const piece=board.querySelector('[title="'+drag.src+'"] .piece');
+  const ghost=drag.ghost=piece.cloneNode(true);
+  ghost.id='ghost';ghost.style.fontSize=getComputedStyle(piece).fontSize;
+  ghost.style.transform='translate(-50%,-50%) rotate('+yaw.value+'deg)';
+  document.body.append(ghost);piece.style.opacity=.22;
+ }
+ const pt=releasePoint(e);
+ drag.ghost.style.left=e.clientX+'px';drag.ghost.style.top=e.clientY+'px';
+ const msg=!pt?.move?'Release on a highlighted square':pt.radius>12?'Closer to center · 12 mm maximum':
+  pt.sq+' · '+pt.radius.toFixed(1)+' mm from center'+(pt.radius>8?' · outside pickup tolerance':'');
+ el('status').textContent=msg;
+ board.querySelectorAll('.landing').forEach(b=>b.classList.remove('landing'));
+ if(pt?.move)board.querySelector('[title="'+pt.sq+'"]').classList.add('landing');
+};
+function cancelDrag(){
+ if(!drag)return;
+ drag.ghost?.remove();drag=null;selected='';draw();
+ el('status').textContent=game.message;
+}
+board.onpointercancel=board.onlostpointercapture=cancelDrag;
+board.onpointerup=e=>{
+ if(!drag||drag.id!==e.pointerId)return;
+ const pt=releasePoint(e),old=drag;
+ drag=null;old.ghost?.remove();
+ if(!old.ghost&&pt?.sq===old.src)return choose(old.src);
+ if(old.ghost&&pt?.move&&pt.radius<=12)return send(pt.move,[pt.x,pt.y,+yaw.value]);
+ selected='';draw();el('status').textContent=pt?.move?'Drop within 12 mm of center':'Canceled · Your move';
+};
+document.addEventListener('keydown',e=>{if(e.key==='Escape')cancelDrag()});
+
 function draw(){
  const board=el('board'); board.replaceChildren();
  if(!game.pieces)return;
@@ -42,22 +110,29 @@ function draw(){
   b.disabled=game.phase!=='ready'||sending;
   b.setAttribute('aria-label',sq);b.title=sq;
   if((rank+i)%2)b.classList.add('dark');
-  if(p){b.textContent=icons['pnbrqk'.indexOf(p.toLowerCase())];if(p===p.toUpperCase())b.classList.add('white')}
+  if(p){
+   const token=document.createElement('div'),d=game.drops?.[sq];
+   token.className='piece';token.textContent=icons['pnbrqk'.indexOf(p.toLowerCase())];
+   if(d)token.style.transform='translate('+d.right*100/31+'%,'+(-d.up*100/31)+'%) rotate('+d.yaw+'deg)';
+   b.append(token);if(p===p.toUpperCase())b.classList.add('white')
+  }
   if(i%8===0)b.insertAdjacentHTML('beforeend','<small class="rank">'+rank+'</small>');
   if(rank===1)b.insertAdjacentHTML('beforeend','<small class="file">'+file+'</small>');
   if(last.slice(0,2)===sq||last.slice(2,4)===sq)b.classList.add('last');
   if(selected===sq)b.classList.add('selected');
   const move=selected&&game.legal.find(m=>m.startsWith(selected+sq));
   if(move){b.classList.add('target');if(p)b.classList.add('capture')}
-  b.onclick=()=>{if(move)return send(move);selected=selected!==sq&&game.legal.some(m=>m.startsWith(sq))?sq:'';draw()};
+  b.onclick=e=>{if(e.detail===0&&!drag)choose(sq)};
   board.append(b);
  }
 }
-async function send(action){
+async function send(action,placement=[0,0,0]){
  if(sending)return;
  sending=true;selected='';draw();
- try{const res=await fetch('/'+game.revision+'/'+action,{method:'POST'});if(!res.ok)game.revision=-1}
- finally{sending=false}
+ try{const res=await fetch('/'+game.revision+'/'+action,{method:'POST',body:JSON.stringify(placement)});
+ if(!res.ok)game.revision=-1;else el('zero').click()}
+ catch{game.revision=-1;el('status').textContent='Connection lost'}
+ finally{sending=false;draw()}
 }
 el('restart').onclick=()=>{if(!game.history?.length||confirm('Start a new game?'))send('restart')};
 el('rescan').onclick=()=>send('rescan');
@@ -66,13 +141,17 @@ async function poll(){
  const next=await (await fetch('/state?'+(game.revision??-1))).json();
  if(next.phase){
  const changed=game.phase!==next.phase||game.history?.length!==next.history?.length;
- game=next;if(changed){selected='';draw()}
+ if(changed&&drag)cancelDrag();game=next;if(changed){selected='';draw()}
  el('status').textContent=game.message;
+ yaw.disabled=game.phase!=='ready';
+ const d=game.drop;
+ el('drop').textContent=d?'Last drop · '+d.square+' · '+Math.hypot(d.right,d.up).toFixed(1)+' mm · '+d.yaw+'°'+
+ (d.label?'\nCNN · '+d.label+' ('+(100*d.score).toFixed(1)+'%) · move '+(d.detected||'uncertain'):''):'';
  el('restart').disabled=!['ready','paused','failed','over','blocked'].includes(game.phase);
  el('rescan').hidden=!['blocked','paused'].includes(game.phase);
  el('pickup').textContent=game.grasps?.length?'Camera pickup · robot frame\n'+game.grasps.join('\n'):'';
 
- el('hint').textContent=game.phase==='ready'?'Select a white piece, then a highlighted square. Pawns promote to queens.':
+ el('hint').textContent=game.phase==='ready'?'Drag White within 12 mm of center, or click twice to center. Rotation applies to your next move.':
  game.phase==='blocked'?'Arm parked. Rescan to retry pickup detection.':game.phase==='paused'?'The board is frozen. Rescan or start a new game.':game.phase==='failed'?'Start a new game to reset the simulation.':game.phase==='over'?'Start a new game to play again.':'Input locked until the move is verified.';
  if(game.frame)el('frame').src=game.frame;
  if(game.grid)el('grid').src=game.grid;else el('grid').removeAttribute('src');

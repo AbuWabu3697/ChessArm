@@ -1,0 +1,19 @@
+{
+  "boards": {
+    "val": 320,
+    "balanced": 3200,
+    "control": 3200,
+    "synthetic": 320,
+    "legal": 120,
+    "probe": 768
+  },
+  "occupied": {
+    "val": 7680,
+    "balanced": 76800,
+    "control": 76800,
+    "synthetic": 7680,
+    "legal": 2978,
+    "probe": 768
+  },
+  "minimum_clearance_mm": 0.0002059007754091624
+}

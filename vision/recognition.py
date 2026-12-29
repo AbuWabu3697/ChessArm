@@ -39,23 +39,23 @@ class PieceCNN(nn.Module):
         return self.head(torch.cat([f,self.xy[squares]],1))
 
 
-def read_data(split):
+def read_data(split, root=ROOT):
     images,labels=[],[]
-    for r in map(json.loads,(ROOT/'labels.jsonl').read_text().splitlines()):
+    for r in map(json.loads,(root/'labels.jsonl').read_text().splitlines()):
         if r["split"]!=split:
             continue
-        rgb=cv2.cvtColor(cv2.imread(str(ROOT/r["image"])),cv2.COLOR_BGR2RGB)
+        rgb=cv2.cvtColor(cv2.imread(str(root/r["image"])),cv2.COLOR_BGR2RGB)
         images.append(tiles(rgb,r['corners']))
         labels.extend(CLASSES.index(r['labels'][sq]) for sq in chess.SQUARE_NAMES)
     return torch.from_numpy(np.concatenate(images)),torch.tensor(labels)
 
 
-def train(epochs,output):
+def train(epochs,output,root=ROOT,history=None):
     torch.manual_seed(42)
     torch.set_num_threads(4)
     cv2.setNumThreads(1)
-    x,y=read_data('train')
-    vx,vy=read_data('val')
+    x,y=read_data('train',root)
+    vx,vy=read_data('val',root)
     net=PieceCNN().to(memory_format=torch.channels_last)
     opt=torch.optim.AdamW(net.parameters(),lr=.003)
     schedule=torch.optim.lr_scheduler.CosineAnnealingLR(opt,epochs,eta_min=.0002)
@@ -64,19 +64,34 @@ def train(epochs,output):
     best=0
     for epoch in range(epochs):
         net.train()
+        hits_train = 0
+        loss_sum = weight_sum = 0.
         for idx in torch.randperm(len(y)).split(256):
             batch=x[idx]
             opt.zero_grad(set_to_none=True)
             logits=net(batch,idx%64)
-            loss(logits,y[idx]).backward()
+            batch_loss = loss(logits,y[idx])
+            batch_loss.backward()
+            if history:
+                weight = loss.weight[y[idx]].sum().item()
+                loss_sum += batch_loss.item()*weight
+                weight_sum += weight
+                hits_train += (logits.detach().argmax(1)==y[idx]).sum().item()
             opt.step()
         schedule.step()
         net.eval()
         with torch.no_grad():
-            pred=torch.cat([net(vx[i],i%64).argmax(1) for i in torch.arange(len(vy)).split(256)])
+            val_logits=torch.cat([net(vx[i],i%64) for i in torch.arange(len(vy)).split(256)])
+            pred=val_logits.argmax(1)
             hits=pred==vy
             score=float(hits.float().mean())
             print(epoch+1,round(score,5),int(hits.reshape(-1,64).all(1).sum()),flush=True)
+            if history:
+                record = dict(epoch=epoch+1,train_loss=loss_sum/weight_sum,
+                              train_accuracy=hits_train/len(y),val_loss=loss(val_logits,vy).item(),
+                              val_accuracy=score,val_occupied=hits[vy!=0].float().mean().item())
+                with history.open("a") as f:
+                    print(json.dumps(record),file=f)
             if score>best:
                 best=score
                 torch.save(net.state_dict(),output.with_suffix('.tmp'))
@@ -87,5 +102,11 @@ if __name__=="__main__":
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--epochs",type=int,default=15)
     parser.add_argument("--output",type=Path,default=WEIGHTS)
+    parser.add_argument("--root",type=Path,default=ROOT)
+    parser.add_argument("--history",type=Path)
     a=parser.parse_args()
-    train(a.epochs,a.output)
+    if a.root != ROOT and (a.output.resolve()==WEIGHTS.resolve() or a.output.exists()):
+        parser.error("Choose a fresh --output for a new dataset")
+    if a.history and a.history.exists():
+        parser.error("Choose a new --history path")
+    train(a.epochs,a.output,a.root,a.history)

@@ -1,0 +1,17 @@
+{
+  "weights": {
+    "legal": 0.25,
+    "synthetic": 0.1,
+    "rare": 0.15,
+    "nb": 0.1,
+    "far": 0.1,
+    "low": 0.1,
+    "perfect": 0.1,
+    "moves": 0.1
+  },
+  "selected": "H2",
+  "pair": [
+    "H2",
+    "H5"
+  ]
+}

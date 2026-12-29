@@ -9,6 +9,7 @@ export PATH="$root/.venv/bin:$PATH"
 mode="${1:-help}"
 if [ "$#" -gt 0 ]; then shift; fi
 case "$mode" in
+    random-test) exec "$py" -m vision.random_trials "$@" ;;
     grasp-check) exec "$py" -m vision.check_grasp "$@" ;;
     autonomous) exec "$py" -m vision.autonomous "$@" ;;
     scan) exec "$py" -m vision.scan "$@" ;;
@@ -33,7 +34,7 @@ case "$mode" in
             exec "$py" "$root/.venv/bin/mjpython" run_game.py --view "$@"
         fi
         exec "$py" run_game.py --view "$@" ;;
-    *) echo "Usage: ./sim {video|play|game|demo|score|test|terminal|live|dataset|audit|baseline|inspect|scan|see-move|benchmark|autonomous|grasp-check} [options]"
+    *) echo "Usage: ./sim {video|play|game|demo|score|test|terminal|live|dataset|audit|baseline|inspect|scan|see-move|benchmark|autonomous|grasp-check|random-test} [options]"
        echo 'Example: ./sim live --moves "e2e4 d7d5 e4d5"'
        [ "$mode" = help ] ;;
 esac
