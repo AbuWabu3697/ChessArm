@@ -15,3 +15,6 @@ vision/data/*
 !vision/data/boards/
 vision/models/config/
 runs/
+
+# The app saves your own camera and board calibration here.
+chess-sim/app_settings.json

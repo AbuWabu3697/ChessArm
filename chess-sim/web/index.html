@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Checkmate Arm</title>
+<style>
+  :root {
+    --bg: #101317; --panel: #181c22; --line: #2a3038; --text: #e8ebef; --muted: #8e98a5;
+    --accent: #4aa3ff; --good: #3ecf8e; --warn: #f5b342; --bad: #ff5d5d;
+    --light: #ecdab9; --dark: #b07f57;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+         font: 15px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  header { display: flex; align-items: center; gap: 12px; padding: 12px 20px; border-bottom: 1px solid var(--line); }
+  header h1 { font-size: 17px; margin: 0; font-weight: 650; letter-spacing: .2px; }
+  .pill { font-size: 12px; padding: 3px 9px; border-radius: 99px; background: #232a33; color: var(--muted); white-space: nowrap; }
+  .pill.good { color: var(--good); } .pill.warn { color: var(--warn); } .pill.bad { color: var(--bad); }
+  .spacer { flex: 1; }
+  main { display: grid; grid-template-columns: minmax(320px, 620px) minmax(320px, 1fr); gap: 20px; padding: 20px; max-width: 1400px; margin: 0 auto; }
+  @media (max-width: 900px) { main { grid-template-columns: 1fr; padding: 12px; } }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 16px; }
+  .card + .card { margin-top: 16px; }
+  .card h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .8px; color: var(--muted); margin: 0 0 12px; font-weight: 600; }
+
+  #banner { font-size: 17px; margin-bottom: 14px; min-height: 52px; }
+  #banner .big { font-size: 26px; font-weight: 700; display: block; margin: 2px 0; }
+  #banner.robot { border-color: var(--accent); }
+  #banner.ask { border-color: var(--warn); }
+  .choices { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+
+  #board { display: grid; grid-template-columns: repeat(8, 1fr); grid-template-rows: repeat(8, 1fr); aspect-ratio: 1; width: 100%;
+           border-radius: 6px; overflow: hidden; user-select: none; box-shadow: 0 6px 30px #0006; }
+  .sq { position: relative; display: flex; align-items: center; justify-content: center; cursor: default; }
+  .sq.l { background: var(--light); } .sq.d { background: var(--dark); }
+  .sq.input { cursor: pointer; }
+  .sq .pc { font-size: min(8.4vw, 58px); line-height: 1; pointer-events: none; }
+  .pc.w { color: #fff; -webkit-text-stroke: 1.2px #3a2c20; text-shadow: 0 2px 2px #0005; }
+  .pc.b { color: #1d1a18; text-shadow: 0 1px 1px #fff4; }
+  .sq .co { position: absolute; font-size: 10px; font-weight: 700; opacity: .65; pointer-events: none; }
+  .sq .co.f { right: 3px; bottom: 1px; } .sq .co.r { left: 3px; top: 1px; }
+  .sq.l .co { color: var(--dark); } .sq.d .co { color: var(--light); }
+  .sq.last::after { content: ""; position: absolute; inset: 0; background: #f3e14a55; }
+  .sq.sel::after { content: ""; position: absolute; inset: 0; background: #4aa3ff66; }
+  .sq.pend::after { content: ""; position: absolute; inset: 0; background: #4aa3ff88; animation: pulse 1.1s infinite alternate; }
+  .sq.hint::after { content: ""; position: absolute; inset: 0; background: #3ecf8e77; }
+  .sq.changed { box-shadow: inset 0 0 0 3px var(--bad); }
+  .sq.flag { box-shadow: inset 0 0 0 4px var(--bad); }
+  .sq.flag .tag { position: absolute; bottom: 2px; left: 0; right: 0; text-align: center; font-size: 10px; font-weight: 700;
+                  color: #fff; background: #c22c; z-index: 3; }
+  #camcheck { margin-top: 10px; font-size: 13px; color: var(--muted); }
+  #camcheck.good { color: var(--good); } #camcheck.bad { color: var(--bad); }
+  .captured { font-size: 22px; letter-spacing: 1px; min-height: 26px; }
+  .captured .w { color: #fff; -webkit-text-stroke: 1px #3a2c20; } .captured .b { color: #1d1a18; text-shadow: 0 0 1px #fff8; }
+  .sq.check { background: radial-gradient(circle, #ff3b3b 0%, #ff3b3b55 45%, transparent 75%), var(--dark); }
+  .sq.dot::before { content: ""; position: absolute; width: 26%; height: 26%; border-radius: 50%; background: #0004; z-index: 2; }
+  .sq.cap::before { content: ""; position: absolute; inset: 6%; border-radius: 50%; border: 5px solid #0004; z-index: 2; }
+  @keyframes pulse { from { opacity: .35; } to { opacity: 1; } }
+
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .row + .row { margin-top: 10px; }
+  button { background: #263040; color: var(--text); border: 1px solid #34404f; border-radius: 8px;
+           padding: 8px 13px; font: inherit; font-size: 14px; cursor: pointer; }
+  button:hover { background: #2e3a4c; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #04121f; font-weight: 650; }
+  button.warn { border-color: var(--warn); color: var(--warn); }
+  button:disabled { opacity: .4; cursor: default; }
+  .seg { display: inline-flex; border: 1px solid #34404f; border-radius: 8px; overflow: hidden; }
+  .seg button { border: 0; border-radius: 0; background: transparent; }
+  .seg button.on { background: var(--accent); color: #04121f; font-weight: 650; }
+  label.ctl { display: block; margin: 12px 0 4px; color: var(--muted); font-size: 13px; }
+  label.ctl b { color: var(--text); font-weight: 600; float: right; }
+  input[type=range] { width: 100%; accent-color: var(--accent); }
+  .switch { display: flex; align-items: center; gap: 8px; margin-top: 12px; color: var(--muted); font-size: 13px; }
+  .switch input { accent-color: var(--accent); width: 16px; height: 16px; }
+  .tabs { display: flex; gap: 6px; margin-bottom: 12px; }
+  .tabs button.on { background: var(--accent); color: #04121f; border-color: var(--accent); font-weight: 650; }
+  .view img { width: 100%; border-radius: 8px; background: #000; display: block; aspect-ratio: 4/3; object-fit: contain; }
+  .views2 { display: grid; grid-template-columns: 2fr 1fr; gap: 8px; align-items: start; }
+  .views2 img.sqimg { aspect-ratio: 1; }
+  .small { font-size: 12px; color: var(--muted); }
+  #moves { font-family: ui-monospace, Menlo, monospace; font-size: 13px; max-height: 180px; overflow: auto; color: var(--muted); }
+  #moves span.n { color: #5d6875; margin-right: 4px; }
+  #moves span.m { color: var(--text); margin-right: 10px; }
+  select { background: #263040; color: var(--text); border: 1px solid #34404f; border-radius: 8px; padding: 7px; font: inherit; }
+
+  #calib { position: fixed; inset: 0; background: #000c; display: none; align-items: center; justify-content: center; z-index: 10; padding: 20px; }
+  #calib.open { display: flex; }
+  #calib .box { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 16px; max-width: 1000px; width: 100%; }
+  #calwrap { position: relative; margin: 12px 0; }
+  #calwrap img { width: 100%; display: block; border-radius: 6px; cursor: crosshair; }
+  #calwrap .mk { position: absolute; width: 22px; height: 22px; margin: -11px 0 0 -11px; border-radius: 50%;
+                 border: 3px solid var(--warn); color: var(--warn); font: 700 11px/16px sans-serif; text-align: center; pointer-events: none; background: #0008; }
+  #toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: #2b1b1b; border: 1px solid var(--bad);
+           color: #ffd0d0; padding: 10px 16px; border-radius: 8px; display: none; z-index: 20; }
+</style>
+</head>
+<body>
+<header>
+  <h1>♞ Checkmate Arm</h1>
+  <span class="pill" id="pPhase">…</span>
+  <span class="spacer"></span>
+  <span class="pill" id="pArm">arm idle</span>
+  <span class="pill" id="pCam">camera…</span>
+</header>
+
+<main>
+  <section>
+    <div class="card" id="banner"><span id="bText">Connecting…</span><div class="choices" id="bChoices"></div></div>
+    <div class="captured" id="capTop"></div>
+    <div id="board"></div>
+    <div class="captured" id="capBottom"></div>
+    <div id="camcheck"></div>
+    <div class="row" style="margin-top:14px">
+      <button id="bUndo" title="Take back your last move and the robot's reply">↶ Take back</button>
+      <button id="bWrong" class="warn" title="The camera picked the wrong move for you">Camera got my move wrong</button>
+      <button id="bHint">Hint</button>
+      <button id="bRead" title="Look at the board now (Space)">Read board now</button>
+      <button id="bMatch" title="Your real board matches the app: the camera starts from what it sees now">Real board matches app</button>
+    </div>
+    <div class="card" style="margin-top:16px">
+      <h2>Moves</h2>
+      <div id="moves">—</div>
+    </div>
+  </section>
+
+  <section>
+    <div class="card view">
+      <div class="tabs">
+        <button data-tab="twin" class="on">3D robot twin</button>
+        <button data-tab="cam">Camera</button>
+      </div>
+      <div id="tabTwin">
+        <img src="/stream/twin.mjpg" alt="3D simulation of the arm and board">
+        <div class="row" style="margin-top:10px">
+          <span class="small">View</span>
+          <div class="seg" id="segView">
+            <button data-v="player">Your seat</button><button data-v="overhead">Overhead</button><button data-v="side">Side</button>
+          </div>
+        </div>
+      </div>
+      <div id="tabCam" hidden>
+        <div class="views2">
+          <img id="camRaw" alt="camera" data-src="/stream/camera.mjpg">
+          <div><img id="camBoard" class="sqimg" alt="board as the camera sees it" data-src="/stream/board.mjpg">
+            <div class="small" style="margin-top:6px">Straightened board, a1 bottom-left. Red: squares that changed.</div></div>
+        </div>
+        <div class="row" style="margin-top:10px">
+          <button class="primary" id="bAuto" title="Set the pieces up in the starting position first">Auto-detect board</button>
+          <button id="bCalib">Click corners</button>
+          <button id="bRotate" title="Turn the board 90° if a1 is in the wrong corner">Rotate 90°</button>
+          <span class="small">Camera</span>
+          <select id="selCam"><option value="0">0</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="-1">off</option></select>
+        </div>
+        <div class="small" style="margin-top:8px" id="camNote"></div>
+        <div class="small" style="margin-top:4px">Dots on the straightened board: what the camera reads (white dot light piece, black dot dark piece). Red box: disagrees with the game.</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Robot</h2>
+      <div class="seg" id="segMode">
+        <button data-m="engine">🧠 AI plays</button><button data-m="manual">🕹 I control it</button>
+      </div>
+      <label class="ctl">Skill <b id="eloVal"></b></label>
+      <input type="range" id="elo" min="1320" max="3190" step="10">
+      <div class="small" style="display:flex;justify-content:space-between"><span>beginner</span><span>club</span><span>expert</span><span>master</span></div>
+      <label class="switch"><input type="checkbox" id="full"> Full strength (no limit)</label>
+      <label class="ctl">Thinking time <b id="thinkVal"></b></label>
+      <input type="range" id="think" min="0.1" max="5" step="0.1">
+      <label class="ctl">Arm speed <b id="speedVal"></b></label>
+      <input type="range" id="speed" min="0.5" max="6" step="0.5">
+      <label class="switch"><input type="checkbox" id="auto"> Detect my moves automatically (else press Space / Read board now)</label>
+    </div>
+
+    <div class="card">
+      <h2>New game</h2>
+      <div class="row">
+        <span class="small">I play</span>
+        <div class="seg" id="segSide"><button data-s="white">White</button><button data-s="black">Black</button></div>
+        <button class="primary" id="bNew">New game</button>
+      </div>
+      <div class="small" style="margin-top:8px">Set your real board up to match before you start.</div>
+    </div>
+  </section>
+</main>
+
+<div id="calib">
+  <div class="box">
+    <div class="row"><b id="calStep">Click the outer corner next to a1</b><span class="spacer"></span>
+      <button id="calRetake">New picture</button><button id="calReset">Start over</button>
+      <button id="calCancel">Cancel</button><button class="primary" id="calSave" disabled>Save</button></div>
+    <div class="small" style="margin-top:6px">Click the four outer corners of the 8×8 squares (not the board's border), in the order
+      a1 → h1 → h8 → a8. a1 is White's left-hand corner (a dark square). Corners hidden behind pieces: click where they would be.
+      The grid then snaps onto the real square corners. If the order comes out turned, use "Rotate 90°" afterwards.</div>
+    <label class="switch"><input type="checkbox" id="calFold"> My board folds in the middle (a hinged box board that doesn't lie quite flat): then also click the two ends of the hinge line</label>
+    <div id="calwrap"><img id="calImg" alt="camera still"></div>
+  </div>
+</div>
+<div id="toast"></div>
+
+<script>
+const $ = s => document.querySelector(s);
+const GLYPH = { k: "♚", q: "♛", r: "♜", b: "♝", n: "♞", p: "♟" };
+const NAME = { k: "king", q: "queen", r: "rook", b: "bishop", n: "knight", p: "pawn" };
+const SEES = { ".": "empty", w: "a light piece", b: "a dark piece" };
+let S = null, selected = null, editing = 0;
+
+async function api(name, body) {
+  const r = await fetch("/api/" + name, { method: "POST", headers: { "Content-Type": "application/json" },
+                                           body: JSON.stringify(body || {}) });
+  if (!r.ok) { const e = await r.json().catch(() => ({})); toast(e.detail || r.statusText); return null; }
+  S = await r.json(); render(); return S;
+}
+function toast(t, ok) { const el = $("#toast"); el.textContent = t; el.style.display = "block";
+  el.style.borderColor = ok ? "var(--good)" : "var(--bad)"; el.style.background = ok ? "#14281f" : "#2b1b1b"; el.style.color = ok ? "#c9f5df" : "#ffd0d0";
+  clearTimeout(toast.t); toast.t = setTimeout(() => el.style.display = "none", 6000); }
+
+function parseFen(fen) {
+  const map = {}; const rows = fen.split(" ")[0].split("/");
+  rows.forEach((row, i) => { let f = 0; for (const ch of row) {
+    if (/\d/.test(ch)) f += +ch; else { map["abcdefgh"[f] + (8 - i)] = ch; f++; } } });
+  return map;
+}
+
+function render() {
+  if (!S) return;
+  const pieces = parseFen(S.fen), human = S.settings.human;
+  const files = human === "white" ? "abcdefgh" : "hgfedcba", ranks = human === "white" ? "87654321" : "12345678";
+  const legal = S.legal || [], froms = new Set(legal.map(m => m.slice(0, 2)));
+  const targets = selected ? new Set(legal.filter(m => m.startsWith(selected)).map(m => m.slice(2, 4))) : new Set();
+  const last = S.last_move ? [S.last_move.slice(0, 2), S.last_move.slice(2, 4)] : [];
+  const hint = S.hint ? [S.hint.slice(0, 2), S.hint.slice(2, 4)] : [];
+  let html = "";
+  for (const r of ranks) for (const f of files) {
+    const sq = f + r, light = ("abcdefgh".indexOf(f) + +r) % 2 === 1, p = pieces[sq];
+    const cls = ["sq", light ? "l" : "d"];
+    if (S.input) cls.push("input");
+    if (last.includes(sq)) cls.push("last");
+    if (S.pending_squares.includes(sq)) cls.push("pend");
+    if (hint.includes(sq)) cls.push("hint");
+    if (S.changed.includes(sq) && (S.phase === "confirm_move" || S.phase === "make_robot_move")) cls.push("changed");
+    if (S.check === sq) cls.push("check");
+    const setupBad = (S.setup_wrong || []).find(x => x.square === sq);
+    const disagree = (S.disagree || []).includes(sq);
+    if (setupBad || disagree) cls.push("flag");
+    if (selected === sq) cls.push("sel");
+    if (targets.has(sq)) cls.push(p ? "cap" : "dot");
+    const tip = `${sq}: ${p ? (p === p.toUpperCase() ? "white " : "black ") + NAME[p.toLowerCase()] : "empty"}` +
+      (setupBad ? ` (camera sees ${SEES[setupBad.sees]})` : disagree ? ` (camera sees ${SEES[S.camera_read["abcdefgh".indexOf(f) + 8 * (+r - 1)]] || "?"})` : "");
+    html += `<div class="${cls.join(" ")}" data-sq="${sq}" title="${tip}">` +
+      (setupBad ? `<span class="tag">${setupBad.sees === "." ? "missing?" : "extra?"}</span>` : disagree ? `<span class="tag">check</span>` : "") +
+      (p ? `<span class="pc ${p === p.toUpperCase() ? "w" : "b"}">${GLYPH[p.toLowerCase()]}</span>` : "") +
+      (f === files[7] ? `<span class="co r">${r}</span>` : "") + (r === ranks[7] ? `<span class="co f">${f}</span>` : "") + "</div>";
+  }
+  $("#board").innerHTML = html;
+
+  // banner
+  const b = $("#banner"), choices = $("#bChoices"); b.className = "card"; choices.innerHTML = "";
+  if (S.phase === "setup") {
+    const bad = S.setup_wrong || [];
+    b.classList.add("ask");
+    $("#bText").innerHTML = `<span class="big">Set up the starting position</span>` +
+      (bad.length ? `The camera isn't happy with ${bad.length === 1 ? "this square" : "these squares"}: <b>` +
+        bad.map(x => `${x.square} (sees ${SEES[x.sees]})`).join(", ") + "</b>. Fix them, or start anyway if they're right."
+        : "Checking the board… the game starts by itself once all 32 pieces are seen in place.");
+    choices.innerHTML = `<button onclick="api('start_anyway')">Start anyway</button>`;
+  } else if (S.phase === "make_robot_move") {
+    b.classList.add("robot");
+    $("#bText").innerHTML = `Robot plays<span class="big">${S.pending_san} &nbsp;<span class="small">${S.pending.slice(0,2)} → ${S.pending.slice(2,4)}</span></span>Make this move on your real board.`;
+    choices.innerHTML = `<button class="primary" onclick="api('robot_move_done')">I made the robot's move</button>`;
+  } else if (S.phase === "confirm_move") {
+    b.classList.add("ask");
+    $("#bText").textContent = S.message;
+    choices.innerHTML = S.candidates.map(c => `<button onclick="api('move',{uci:'${c.uci}'})">${c.san}</button>`).join("") +
+      `<span class="small">or tap it on the board</span>`;
+  } else if (S.phase === "your_move") {
+    $("#bText").innerHTML = `<span class="big">Your move</span>${S.camera.calibrated && S.camera.on ? "Move on your real board; the camera will see it." : "Tap your move on the board (camera not set up)."}` +
+      (S.message ? `<div class="small" style="margin-top:4px">${S.message}</div>` : "");
+  } else if (S.phase === "thinking") {
+    $("#bText").innerHTML = `<span class="big">Robot is thinking…</span>${S.message || ""}`;
+  } else if (S.phase === "choose_robot_move") {
+    b.classList.add("robot");
+    $("#bText").innerHTML = `<span class="big">You control the robot</span>Tap one of the robot's pieces, then where it goes.`;
+  } else {
+    $("#bText").innerHTML = `<span class="big">${S.message}</span>`;
+  }
+
+  const phases = { setup: ["Checking setup", "warn"], your_move: ["Your move", "good"], confirm_move: ["Check move", "warn"], thinking: ["Robot thinking", ""],
+    make_robot_move: ["Make robot's move", "warn"], choose_robot_move: ["Choose robot move", "warn"], game_over: ["Game over", ""] };
+  const [pt, pc] = phases[S.phase] || [S.phase, ""];
+  $("#pPhase").textContent = pt; $("#pPhase").className = "pill " + pc;
+  const c = S.camera;
+  $("#pCam").textContent = !c.on ? "camera off" : c.error ? "camera error" : !c.calibrated ? `camera ${c.fps} fps · not calibrated`
+    : c.hand ? "camera · hand in view" : `camera ${c.fps} fps · watching`;
+  $("#pCam").className = "pill " + (!c.on || c.error ? "bad" : !c.calibrated ? "warn" : "good");
+  $("#camNote").textContent = c.error || (!c.calibrated ? "Point the camera at your board with the pieces set up, then press Auto-detect board (or click the corners)."
+    : (c.fit !== null ? `Grid fit: ${c.fit} (${c.fit_good ? "lines up" : "poor: click the corners again"})${c.folding ? ", folding board" : ""}. ` : "") +
+      "Tip: a camera high above the board, looking down, sees moves most reliably.");
+  $("#pArm").textContent = S.arm.busy ? (S.arm.note || "arm moving") : "arm idle";
+  $("#pArm").className = "pill " + (S.arm.busy ? "warn" : "");
+
+  // captured pieces: the side's own losses, shown next to the player who lost them
+  const capHtml = col => (S.captured[col] || []).map(k => `<span class="${col[0]}">${GLYPH[k]}</span>`).join("");
+  const top = human === "white" ? "black" : "white";
+  $("#capTop").innerHTML = capHtml(top); $("#capBottom").innerHTML = capHtml(human);
+
+  // does the camera agree with the game?
+  const cc = $("#camcheck");
+  if (!c.on || c.error || !c.calibrated) { cc.textContent = "Camera not watching: moves are entered on this board."; cc.className = ""; }
+  else if (S.phase === "setup") { cc.textContent = "Camera is checking your setup…"; cc.className = ""; }
+  else if (!S.reader_ready || S.camera_read === null) { cc.textContent = "Camera is learning what your pieces look like…"; cc.className = ""; }
+  else if (S.disagree.length) { cc.textContent = `Camera disagrees with the game on ${S.disagree.join(", ")}: check those squares on your real board.`; cc.className = "bad"; }
+  else { const n = [...S.camera_read].filter(x => x !== ".").length;
+    cc.textContent = `✓ Camera agrees with the game on all 64 squares (${n} pieces seen). Hover a square to see which piece is there.`; cc.className = "good"; }
+
+  // moves
+  $("#moves").innerHTML = S.moves.length ? S.moves.map((m, i) => (i % 2 === 0 ? `<span class="n">${i / 2 + 1}.</span>` : "") + `<span class="m">${m}</span>`).join("") : "—";
+  $("#moves").scrollTop = 1e6;
+  $("#bWrong").disabled = !S.can_correct;
+  $("#bUndo").disabled = !S.moves.length;
+  $("#bHint").disabled = S.turn !== S.settings.human || S.phase === "game_over";
+
+  // controls (don't fight the user while they drag a slider)
+  if (Date.now() - editing > 1500) {
+    const st = S.settings;
+    $("#elo").min = S.elo_range[0]; $("#elo").max = S.elo_range[1]; $("#elo").value = st.elo;
+    $("#full").checked = st.full_strength; $("#think").value = st.think; $("#speed").value = st.arm_speed;
+    $("#auto").checked = st.auto_detect; $("#selCam").value = st.camera;
+  }
+  $("#eloVal").textContent = $("#full").checked ? "full strength" : `${$("#elo").value} Elo`;
+  $("#elo").disabled = $("#full").checked;
+  $("#thinkVal").textContent = `${(+$("#think").value).toFixed(1)} s`;
+  $("#speedVal").textContent = `${$("#speed").value}×`;
+  document.querySelectorAll("#segMode button").forEach(x => x.classList.toggle("on", x.dataset.m === S.settings.mode));
+  document.querySelectorAll("#segView button").forEach(x => x.classList.toggle("on", x.dataset.v === S.settings.view));
+  document.querySelectorAll("#segSide button").forEach(x => x.classList.toggle("on", x.dataset.s === (newSide || S.settings.human)));
+}
+
+// board clicks: select a piece, then a target
+$("#board").addEventListener("click", e => {
+  const el = e.target.closest(".sq"); if (!el || !S || !S.input) return;
+  const sq = el.dataset.sq, legal = S.legal;
+  if (selected && legal.some(m => m.startsWith(selected + sq))) {
+    const uci = legal.find(m => m === selected + sq) || legal.find(m => m.startsWith(selected + sq + "q")) || selected + sq;
+    selected = null; api("move", { uci }); return;
+  }
+  selected = legal.some(m => m.startsWith(sq)) ? (selected === sq ? null : sq) : null;
+  render();
+});
+
+// controls
+let sendT;
+function sendSettings() { editing = Date.now(); render(); clearTimeout(sendT);
+  sendT = setTimeout(() => api("settings", { elo: +$("#elo").value, full_strength: $("#full").checked,
+    think: +$("#think").value, arm_speed: +$("#speed").value, auto_detect: $("#auto").checked }), 250); }
+["#elo", "#think", "#speed"].forEach(s => $(s).addEventListener("input", sendSettings));
+["#full", "#auto"].forEach(s => $(s).addEventListener("change", sendSettings));
+document.querySelectorAll("#segMode button").forEach(x => x.onclick = () => api("settings", { mode: x.dataset.m }));
+document.querySelectorAll("#segView button").forEach(x => x.onclick = () => api("settings", { view: x.dataset.v }));
+let newSide = null;
+document.querySelectorAll("#segSide button").forEach(x => x.onclick = () => { newSide = x.dataset.s; render(); });
+$("#bNew").onclick = () => { if (confirm("Start a new game?")) api("new", { human: newSide || S.settings.human }).then(() => newSide = null); };
+$("#bUndo").onclick = () => api("undo");
+$("#bWrong").onclick = () => api("wrong");
+$("#bHint").onclick = () => api("hint");
+$("#bRead").onclick = () => api("read_now");
+$("#bMatch").onclick = () => api("board_matches");
+$("#bRotate").onclick = () => api("rotate");
+$("#bAuto").onclick = async () => { $("#bAuto").disabled = true; $("#bAuto").textContent = "Looking…";
+  const r = await api("auto_calibrate"); if (r) toast(r.message, true); $("#bAuto").disabled = false; $("#bAuto").textContent = "Auto-detect board"; };
+$("#selCam").onchange = () => { editing = Date.now(); api("camera", { index: +$("#selCam").value }); };
+document.addEventListener("keydown", e => { if (e.code === "Space" && e.target === document.body) { e.preventDefault(); api("read_now"); } });
+
+// tabs: only stream the camera while its tab is open
+document.querySelectorAll(".tabs button").forEach(x => x.onclick = () => {
+  document.querySelectorAll(".tabs button").forEach(y => y.classList.toggle("on", y === x));
+  const cam = x.dataset.tab === "cam";
+  $("#tabTwin").hidden = cam; $("#tabCam").hidden = !cam;
+  document.querySelectorAll("#tabCam img").forEach(img => img.src = cam ? img.dataset.src : "");
+});
+
+// calibration
+let corners = [];
+const NAMES = ["a1", "h1", "h8", "a8", "one end of the hinge (where it meets the board's edge)", "the other end of the hinge"];
+const need = () => $("#calFold").checked ? 6 : 4;
+function calDraw() {
+  document.querySelectorAll("#calwrap .mk").forEach(m => m.remove());
+  corners.forEach((c, i) => { const m = document.createElement("div"); m.className = "mk"; m.textContent = i + 1;
+    m.style.left = (c[0] * 100) + "%"; m.style.top = (c[1] * 100) + "%"; $("#calwrap").appendChild(m); });
+  const n = need();
+  $("#calStep").textContent = corners.length < n ? `Click point ${corners.length + 1} of ${n}: ${corners.length < 4 ? "the corner next to " : ""}${NAMES[corners.length]}`
+                                                 : "All points set. Save?";
+  $("#calSave").disabled = corners.length !== n;
+}
+function calShot() { $("#calImg").src = "/api/still.jpg?t=" + Date.now(); }
+$("#bCalib").onclick = () => { corners = []; calShot(); calDraw(); $("#calib").classList.add("open"); };
+$("#calImg").onerror = () => toast("No camera picture yet. Is the camera on and allowed?");
+$("#calFold").onchange = () => { corners = corners.slice(0, need()); calDraw(); };
+$("#calImg").onclick = e => { if (corners.length >= need()) return; const r = e.target.getBoundingClientRect();
+  corners.push([(e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height]); calDraw(); };
+$("#calReset").onclick = () => { corners = []; calDraw(); };
+$("#calRetake").onclick = calShot;
+$("#calCancel").onclick = () => $("#calib").classList.remove("open");
+$("#calSave").onclick = async () => {
+  const body = { corners: corners.slice(0, 4) }; if (corners.length === 6) body.fold = corners.slice(4, 6);
+  const r = await api("calibrate", body);
+  if (r) { $("#calib").classList.remove("open"); toast(r.message, r.camera.fit_good); } };
+
+async function poll() {
+  try { const r = await fetch("/api/state"); if (r.ok) { S = await r.json(); render(); } }
+  catch (e) { $("#bText").textContent = "Lost connection to the app server. Is app.py running?"; }
+  setTimeout(poll, 400);
+}
+poll();
+</script>
+</body>
+</html>
